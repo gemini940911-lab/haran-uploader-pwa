@@ -243,11 +243,11 @@
       white-space: nowrap;
     }
 
-    /* Top 2-Tab Navigation */
+    /* Top 3-Tab Navigation */
     .tab-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
       background: var(--card2);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -258,13 +258,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       border: 0;
       border-radius: 9px;
-      padding: 9px 6px;
+      padding: 9px 4px;
       background: transparent;
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.79rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -494,6 +494,360 @@
       margin-top: 8px;
     }
     .q-setup-row .q-btn { flex: 1; justify-content: center; }
+
+    /* Canon Search & Context Pack Tab */
+    .s-sync-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .s-sync-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .s-sync-meta b { color: var(--text); }
+    .s-progress-wrap {
+      margin-top: 8px;
+      background: #0b1324;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      color: #bae6fd;
+    }
+    .s-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .s-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    textarea.s-query {
+      min-height: 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .s-mode-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .s-mode-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .s-subbtn {
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .s-subbtn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    .s-owner-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0 4px;
+      scrollbar-width: thin;
+    }
+    .s-owner-pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .s-owner-pill.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    .s-gate-banner {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      line-height: 1.48;
+      margin-bottom: 10px;
+    }
+    .s-cluster-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .s-cluster-card {
+      background: #0d192b;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .s-cluster-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .s-cluster-title {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+    .s-cluster-id {
+      font-size: 0.7rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+    }
+    .s-cluster-sum {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    .s-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+    }
+    .s-card.in-pack {
+      border-color: rgba(34, 197, 94, 0.6);
+      box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.15);
+    }
+    .s-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .s-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .s-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .s-tag {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+    }
+    .s-tag.rel {
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+    }
+    .s-pick-btn {
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .s-pick-btn.picked {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+    }
+    .s-title {
+      font-size: 0.91rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--text);
+    }
+    .s-snip {
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.48;
+    }
+    mark.s-hl {
+      background: rgba(250, 204, 21, 0.25);
+      color: #fef08a;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .s-expand-row {
+      margin-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .s-detail {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .s-sec-lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-top: 8px;
+      margin-bottom: 3px;
+      letter-spacing: 0.02em;
+    }
+    .s-sec-lbl.neg { color: #fca5a5; }
+    .s-sec-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #e2e8f0;
+      background: #080d18;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+    }
+    .s-rel-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .s-rel-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #111c31;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 7px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      max-width: 100%;
+    }
+    .s-rel-chip.crit {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.09);
+      color: #fde68a;
+    }
+    .s-rel-chip button {
+      background: none;
+      border: 0;
+      color: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      text-align: left;
+    }
+    .s-rel-add {
+      border: 1px solid rgba(56, 189, 248, 0.45) !important;
+      border-radius: 5px;
+      padding: 1px 5px !important;
+      color: #7dd3fc !important;
+      margin-left: 2px;
+    }
+    .s-seed-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+    .s-seed-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .s-seed-chip button {
+      background: none;
+      border: 0;
+      color: #fca5a5;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.85rem;
+    }
+    .s-opt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    select.s-select {
+      width: 100%;
+      background: #080d18;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+    .s-pack-metrics {
+      background: #0b1324;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: #bae6fd;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+    .s-preview-pre {
+      margin-top: 10px;
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      max-height: 320px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.76rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #e2e8f0;
+    }
   </style>
 </head>
 <body>
@@ -514,11 +868,12 @@
       <button onclick="installPwa()">앱 설치</button>
     </div>
 
-    <!-- Top 2-Tab Navigation -->
+    <!-- Top 3-Tab Navigation -->
     <div class="tab-bar" role="tablist">
-      <button id="tabBtnUpload" class="tab-btn active" role="tab" onclick="switchTab('upload')">📤 패치 업로더</button>
+      <button id="tabBtnUpload" class="tab-btn active" role="tab" onclick="switchTab('upload')">📤 업로더</button>
+      <button id="tabBtnSearch" class="tab-btn" role="tab" onclick="switchTab('search')">🔍 정본 검색</button>
       <button id="tabBtnQuota" class="tab-btn" role="tab" onclick="switchTab('quota')">
-        <span>⏱️ Gemini 한도</span>
+        <span>⏱️ 한도</span>
         <span id="quotaTabBadge" class="tab-badge hidden">0/0</span>
       </button>
     </div>
@@ -606,6 +961,105 @@
     </div>
     </div><!-- /panelUpload -->
 
+    <!-- Canon Search & Context Pack Builder -->
+    <div id="panelSearch" class="hidden">
+      <div class="card">
+        <div class="s-sync-bar">
+          <div class="s-sync-meta" id="searchSyncMeta">
+            <b>⚪ 정본 검색 인덱스 미동기화</b><br>최초 1회 약 3.8MB를 내려받아 폰에 영구 캐시합니다 (이후 변경분만 자동 갱신).
+          </div>
+          <button class="q-btn" id="searchSyncBtn" onclick="syncSearchIndex(true, false)">🔄 최신화</button>
+        </div>
+        <div id="searchProgressWrap" class="s-progress-wrap hidden">
+          <div id="searchProgressText">동기화 준비 중...</div>
+          <div class="s-progress-track"><div id="searchProgressFill" class="s-progress-fill" style="width:0%"></div></div>
+        </div>
+        <div id="searchSetupBanner" class="q-banner hidden" style="margin-top:9px;margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>🔍 정본 전수 검색 · 질문 그대로 붙여넣기</span>
+          <span id="searchMatchCount">-</span>
+        </div>
+        <textarea id="searchInput" class="s-query" placeholder="예: 일본계 안주인 일본의 미 부르봉-히메지오카&#10;또는 HSC-09-0177, 또는 Gemini에 묻고 싶은 긴 질문 전체 붙여넣기" oninput="onSearchInputChanged()" onkeydown="onSearchKeyDown(event)"></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn btn-secondary" onclick="pasteSearchQuery()">📋 붙여넣기</button>
+          <button class="btn btn-secondary" style="background:var(--accent);color:#06253b;" onclick="quickAutoCopyPack()">⚡ 자동 팩 즉시 복사</button>
+          <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="clearSearchQuery()">비우기</button>
+        </div>
+
+        <div class="s-mode-row">
+          <div class="s-mode-pills">
+            <button id="sModeCardsBtn" class="s-subbtn active" onclick="setSearchSubMode('cards')">📄 카드 검색</button>
+            <button id="sModeClustersBtn" class="s-subbtn" onclick="setSearchSubMode('clusters')">🗂️ 220 클러스터 탐색</button>
+          </div>
+          <span style="font-size:0.73rem;color:var(--muted);">Enter: 검색 · 0.02초 로컬 실행</span>
+        </div>
+
+        <div class="s-owner-strip" id="searchOwnerStrip"></div>
+      </div>
+
+      <div id="searchGateBanner" class="s-gate-banner hidden"></div>
+      <div id="searchClusterStrip" class="s-cluster-strip hidden"></div>
+      <div id="searchResultsList"></div>
+      <div id="searchMoreWrap" class="hidden" style="margin-bottom:12px;">
+        <button class="btn btn-secondary" style="width:100%;" onclick="showMoreSearchResults()">더 보기 (+25건)</button>
+      </div>
+
+      <div class="card" id="searchPackCard">
+        <div class="section-title">
+          <span>📦 Gemini 전달용 정본 팩 빌더</span>
+          <div style="display:flex;gap:8px;">
+            <button class="link-btn" onclick="autoFillSeedsFromSearch()">✨ 검색결과 자동 채우기</button>
+            <button class="link-btn danger" onclick="clearPackSeeds()">초기화</button>
+          </div>
+        </div>
+
+        <div id="packSeedChips" class="s-seed-chips"></div>
+
+        <div class="s-opt-grid">
+          <div>
+            <label for="packHopMode">1-Hop 관계 확장</label>
+            <select id="packHopMode" class="s-select" onchange="updatePackMetrics()">
+              <option value="critical" selected>반례·제약 우선 (추천)</option>
+              <option value="all">전체 1-Hop 관계 포함</option>
+              <option value="none">끄기 (시드만)</option>
+            </select>
+          </div>
+          <div>
+            <label for="packMaxTotal">최대 카드 상한</label>
+            <select id="packMaxTotal" class="s-select" onchange="updatePackMetrics()">
+              <option value="12">12장 (가벼움)</option>
+              <option value="20" selected>20장 (표준 추천)</option>
+              <option value="32">32장 (초복합)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="check-row" style="margin-top:4px;">
+          <input type="checkbox" id="packIncludeGates" checked onchange="updatePackMetrics()">
+          ATL/OTL Hard Gate 경고 &amp; 방어 카드 자동 포함
+        </label>
+        <label class="check-row" style="margin-top:6px;">
+          <input type="checkbox" id="packIncludeWrapper" checked onchange="updatePackMetrics()">
+          Gemini 지침(원문 근거 우선 · 미확인 OPEN 오판 방지) + 질문 붙이기
+        </label>
+
+        <div id="packMetrics" class="s-pack-metrics">팩에 담을 카드를 선택하거나 위에서 <b>[⚡ 자동 팩 즉시 복사]</b>를 누르세요.</div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="copyBuiltPack()">📋 정본 팩 복사 (Gemini에 붙여넣기)</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn btn-secondary" onclick="downloadBuiltPack()">💾 .md 저장</button>
+          <button class="btn btn-secondary" onclick="togglePackPreview()">👁️ 미리보기</button>
+          <button class="btn btn-secondary" onclick="openGeminiForPack()">💬 Gemini 열기</button>
+        </div>
+        <pre id="packPreviewBox" class="s-preview-pre hidden"></pre>
+      </div>
+    </div><!-- /panelSearch -->
+
     <!-- Gemini Multi-Account Live Synced Usage Dashboard -->
     <div id="panelQuota" class="hidden">
       <div class="card">
@@ -684,6 +1138,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="./canon_search.js"></script>
   <script>
     const LS_API_URL = 'haran_pwa_api_url_v1';
     const LS_PROFILES = 'haran_profiles_v2';
@@ -773,7 +1228,8 @@
         const qRaw = localStorage.getItem(LS_QUOTA_BOARD);
         quotaBoard = qRaw ? JSON.parse(qRaw) : [];
         if (!Array.isArray(quotaBoard)) quotaBoard = [];
-        currentTab = localStorage.getItem(LS_TAB) === 'quota' ? 'quota' : 'upload';
+        const savedTab = localStorage.getItem(LS_TAB);
+        currentTab = (savedTab === 'quota' || savedTab === 'search') ? savedTab : 'upload';
       } catch (_) {
         apiUrl = '';
         profiles = [];
@@ -798,15 +1254,19 @@
     }
 
     function switchTab(tab) {
-      currentTab = tab === 'quota' ? 'quota' : 'upload';
+      currentTab = (tab === 'quota' || tab === 'search') ? tab : 'upload';
       try { localStorage.setItem(LS_TAB, currentTab); } catch (_) {}
       document.getElementById('panelUpload').classList.toggle('hidden', currentTab !== 'upload');
+      document.getElementById('panelSearch').classList.toggle('hidden', currentTab !== 'search');
       document.getElementById('panelQuota').classList.toggle('hidden', currentTab !== 'quota');
       document.getElementById('tabBtnUpload').classList.toggle('active', currentTab === 'upload');
+      document.getElementById('tabBtnSearch').classList.toggle('active', currentTab === 'search');
       document.getElementById('tabBtnQuota').classList.toggle('active', currentTab === 'quota');
       if (currentTab === 'quota') {
         renderQuotaBoard();
         syncQuotaBoard(false);
+      } else if (currentTab === 'search') {
+        initSearchTab();
       }
     }
 
@@ -1698,6 +2158,629 @@
         }
       }
     });
+
+    /* ============================================================================
+     * Canon Search & Context-Pack Builder UI Controller
+     * ============================================================================ */
+
+    const SEARCH_OWNER_SHORT = {
+      ALL: '전체',
+      '01': '01 국가사I',
+      '02': '02 국가사II',
+      '03': '03 국가사III',
+      '04': '04 헌정·행정',
+      '05': '05 사회·교육',
+      '06': '06 경제·산업',
+      '07': '07 군사·해군',
+      '08': '08 외교·국제',
+      '09': '09 종교·문화',
+      '10': '10 왕실제도',
+      '11': '11 왕실인물',
+      '12': '12 대순방운영',
+      '13': '13 대순방기록',
+      '19': '19 비왕실인물',
+    };
+
+    let searchEngine = null;
+    let searchMeta = null;
+    let searchSyncing = false;
+    let searchInitialized = false;
+    let searchSessionChecked = false;
+    let searchSubMode = 'cards'; // 'cards' | 'clusters'
+    let searchOwner = 'ALL';
+    let searchLastRes = null;
+    let searchShownCount = 25;
+    let searchDebounceTimer = null;
+    let expandedCards = new Set();
+    let packSeeds = [];
+    let previewOpen = false;
+
+    function highlightTermsHtml(text, terms) {
+      let out = escapeHtml(text || '');
+      if (!terms || !terms.length) return out;
+      const uniq = Array.from(new Set(terms.filter((t) => t && t.length >= 2))).slice(0, 12);
+      if (!uniq.length) return out;
+      const pat = uniq.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      try {
+        const re = new RegExp(`(${pat})`, 'gi');
+        out = out.replace(re, '<mark class="s-hl">$1</mark>');
+      } catch (_) {}
+      return out;
+    }
+
+    function setSearchSetupBanner(msg) {
+      const el = document.getElementById('searchSetupBanner');
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function renderSearchSyncStatus() {
+      const metaEl = document.getElementById('searchSyncMeta');
+      if (!metaEl) return;
+      if (searchEngine && searchMeta) {
+        const built = searchMeta.built_at ? ` · 기준: ${escapeHtml(searchMeta.built_at)}` : '';
+        metaEl.innerHTML =
+          `<b>🟢 오프라인 검색 준비됨 (${searchEngine.count.toLocaleString()}장 · ${searchEngine.clusterCount} 클러스터 · ${searchEngine.relationCount.toLocaleString()} 관계선)</b><br>` +
+          `IndexedDB 캐시 완료${built}`;
+      } else {
+        metaEl.innerHTML =
+          `<b>⚪ 정본 검색 인덱스 미동기화</b><br>` +
+          `최초 1회 약 3.8MB를 내려받아 폰에 영구 캐시합니다 (이후 변경분만 자동 갱신).`;
+      }
+    }
+
+    function renderOwnerFilterStrip() {
+      const strip = document.getElementById('searchOwnerStrip');
+      if (!strip) return;
+      const keys = ['ALL', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '19'];
+      strip.innerHTML = keys.map((k) => {
+        const active = searchOwner === k ? 'active' : '';
+        return `<button class="s-owner-pill ${active}" onclick="selectSearchOwner('${k}')">${escapeHtml(SEARCH_OWNER_SHORT[k] || k)}</button>`;
+      }).join('');
+    }
+
+    function selectSearchOwner(ownerKey) {
+      searchOwner = ownerKey;
+      renderOwnerFilterStrip();
+      runCanonSearch();
+    }
+
+    function setSearchSubMode(mode) {
+      searchSubMode = mode === 'clusters' ? 'clusters' : 'cards';
+      document.getElementById('sModeCardsBtn').classList.toggle('active', searchSubMode === 'cards');
+      document.getElementById('sModeClustersBtn').classList.toggle('active', searchSubMode === 'clusters');
+      searchShownCount = 25;
+      runCanonSearch();
+    }
+
+    async function initSearchTab() {
+      renderOwnerFilterStrip();
+      renderPackSeeds();
+      renderSearchSyncStatus();
+      if (!window.HaranSearchEngine) {
+        setSearchSetupBanner('⚠️ canon_search.js 엔진을 불러오지 못했습니다. 페이지를 새로고침해 주세요.');
+        return;
+      }
+
+      if (!searchInitialized) {
+        searchInitialized = true;
+        const cached = await window.HaranSearchEngine.loadCachedShards();
+        if (cached && cached.ok) {
+          searchMeta = cached.meta;
+          searchEngine = window.HaranSearchEngine.createEngine(cached.shards.index.data, {
+            body_1: cached.shards.body_1.data,
+            body_2: cached.shards.body_2.data,
+            body_3: cached.shards.body_3.data,
+          });
+          renderSearchSyncStatus();
+          runCanonSearch();
+          updatePackMetrics();
+        }
+      }
+
+      const active = getActiveProfile();
+      if (!apiUrl || !active) {
+        if (!searchEngine) {
+          setSearchSetupBanner('ℹ️ 먼저 [📤 업로더] 탭에서 서버 URL과 팀원 키(hk_...)를 1회 등록하면 정본 인덱스를 안전하게 내려받을 수 있습니다.');
+        }
+        return;
+      }
+
+      if (!searchSessionChecked) {
+        searchSessionChecked = true;
+        // Quietly check for shard updates if already cached; or download with progress if not cached yet
+        syncSearchIndex(false, !searchEngine);
+      }
+    }
+
+    async function syncSearchIndex(manualTrigger, showProgressIfNoCache) {
+      const active = getActiveProfile();
+      if (!apiUrl || !active) {
+        if (manualTrigger) toast('먼저 [📤 업로더] 탭에서 서버와 계정을 연결해 주세요.');
+        return false;
+      }
+      if (searchSyncing) return false;
+      searchSyncing = true;
+      setSearchSetupBanner('');
+
+      const btn = document.getElementById('searchSyncBtn');
+      const progWrap = document.getElementById('searchProgressWrap');
+      const progText = document.getElementById('searchProgressText');
+      const progFill = document.getElementById('searchProgressFill');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 확인 중...'; }
+      if (manualTrigger || showProgressIfNoCache) {
+        progWrap.classList.remove('hidden');
+        progFill.style.width = '5%';
+      }
+
+      try {
+        const res = await window.HaranSearchEngine.syncShards(callGas, active.key, {
+          forceRefreshMeta: !!manualTrigger,
+          onProgress: (p) => {
+            if (manualTrigger || showProgressIfNoCache || p.phase === 'download') {
+              progWrap.classList.remove('hidden');
+            }
+            if (progText) progText.textContent = p.label || '';
+            const pct = p.total ? Math.min(100, Math.round((p.step / p.total) * 100)) : 15;
+            if (progFill) progFill.style.width = `${Math.max(8, pct)}%`;
+          },
+        });
+        searchMeta = res.meta;
+        searchEngine = window.HaranSearchEngine.createEngine(res.shards.index, {
+          body_1: res.shards.body_1,
+          body_2: res.shards.body_2,
+          body_3: res.shards.body_3,
+        });
+        renderSearchSyncStatus();
+        runCanonSearch();
+        updatePackMetrics();
+        if (manualTrigger) {
+          toast(res.updated > 0 ? `✅ 정본 인덱스 업데이트 완료 (${res.updated}개 샤드 갱신)` : '✓ 이미 최신 정본 인덱스입니다.');
+        } else if (res.updated > 0) {
+          toast(`🔄 최신 정본 자동 반영 (${res.updated}개 샤드 갱신)`);
+        }
+        return true;
+      } catch (err) {
+        const msg = String(err && err.message ? err.message : err);
+        if (msg.includes('Unauthorized') || msg.includes('Missing submission_id') || msg.includes('JSON이 아닙니다') || msg.includes('알 수 없는')) {
+          setSearchSetupBanner('⚠️ Apps Script(Code.gs)가 아직 v5(정본 검색 지원)로 배포되지 않았습니다. 주인장님께서 최신 Code.gs를 붙여넣고 [새 버전 배포]하면 바로 작동합니다.');
+        } else if (manualTrigger || !searchEngine) {
+          setSearchSetupBanner('⚠️ 인덱스 동기화 오류: ' + msg);
+        }
+        if (manualTrigger) toast('❌ ' + msg);
+        return false;
+      } finally {
+        searchSyncing = false;
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 최신화'; }
+        setTimeout(() => {
+          if (progWrap) progWrap.classList.add('hidden');
+        }, 700);
+      }
+    }
+
+    function onSearchInputChanged() {
+      clearTimeout(searchDebounceTimer);
+      searchShownCount = 25;
+      searchDebounceTimer = setTimeout(() => runCanonSearch(), 140);
+    }
+
+    function onSearchKeyDown(ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        clearTimeout(searchDebounceTimer);
+        searchShownCount = 25;
+        runCanonSearch();
+      }
+    }
+
+    async function pasteSearchQuery() {
+      try {
+        const txt = (await navigator.clipboard.readText() || '').trim();
+        if (txt) {
+          document.getElementById('searchInput').value = txt;
+          searchShownCount = 25;
+          runCanonSearch();
+          toast('질문을 붙여넣었습니다.');
+        } else {
+          toast('클립보드가 비어 있습니다.');
+        }
+      } catch (_) {
+        alert('검색창을 길게 눌러 직접 붙여넣어 주세요.');
+      }
+    }
+
+    function clearSearchQuery() {
+      document.getElementById('searchInput').value = '';
+      searchShownCount = 25;
+      runCanonSearch();
+    }
+
+    function runCanonSearch() {
+      const listEl = document.getElementById('searchResultsList');
+      const gateEl = document.getElementById('searchGateBanner');
+      const clEl = document.getElementById('searchClusterStrip');
+      const moreWrap = document.getElementById('searchMoreWrap');
+      const countEl = document.getElementById('searchMatchCount');
+
+      if (!searchEngine) {
+        countEl.textContent = '-';
+        gateEl.classList.add('hidden');
+        clEl.classList.add('hidden');
+        moreWrap.classList.add('hidden');
+        listEl.innerHTML = `<div class="hist-item" style="text-align:center;padding:18px 12px;color:var(--muted);">상단 <b>[🔄 최신화]</b>를 눌러 2,997장 정본 검색 인덱스를 내려받으면 0.02초 검색이 시작됩니다.</div>`;
+        return;
+      }
+
+      const rawQ = document.getElementById('searchInput').value.trim();
+
+      // Cluster exploration mode
+      if (searchSubMode === 'clusters') {
+        gateEl.classList.add('hidden');
+        clEl.classList.add('hidden');
+        moreWrap.classList.add('hidden');
+
+        let clusters = searchEngine.clusters;
+        if (searchOwner !== 'ALL') {
+          clusters = clusters.filter((c) => !c.owners.length || c.owners.includes(searchOwner));
+        }
+        let terms = [];
+        if (rawQ) {
+          const res = searchEngine.search(rawQ, { owner: searchOwner, limit: 40 });
+          terms = res.terms || [];
+          const scoreMap = Object.create(null);
+          for (const mc of res.matchedClusters) scoreMap[mc.id] = mc.score;
+          clusters = clusters
+            .filter((c) => scoreMap[c.id] || c._allLow.includes(rawQ.toLowerCase()))
+            .slice()
+            .sort((a, b) => (scoreMap[b.id] || 0) - (scoreMap[a.id] || 0));
+        }
+        countEl.textContent = `${clusters.length}개 클러스터`;
+        const shown = clusters.slice(0, searchShownCount);
+        if (!shown.length) {
+          listEl.innerHTML = `<div class="hist-item" style="text-align:center;padding:16px;color:var(--muted);">일치하는 클러스터가 없습니다.</div>`;
+          return;
+        }
+        listEl.innerHTML = shown.map((cl) => renderClusterCardHtml(cl, terms)).join('');
+        moreWrap.classList.toggle('hidden', clusters.length <= searchShownCount);
+        return;
+      }
+
+      if (!rawQ) {
+        gateEl.classList.add('hidden');
+        clEl.classList.add('hidden');
+        moreWrap.classList.add('hidden');
+        // If an owner filter is selected with empty query, browse cards in that owner
+        if (searchOwner !== 'ALL') {
+          const ownerCaps = searchEngine.capsules.filter((c) => c.owner === searchOwner);
+          countEl.textContent = `Owner ${searchOwner} · ${ownerCaps.length}장`;
+          const shownCaps = ownerCaps.slice(0, searchShownCount);
+          listEl.innerHTML = shownCaps.map((c) => renderCapsuleCardHtml({ id: c.id, capsule: c, snippet: (c.core || '').slice(0, 160), matchedTerms: [] }, [])).join('');
+          moreWrap.classList.toggle('hidden', ownerCaps.length <= searchShownCount);
+          searchLastRes = null;
+          return;
+        }
+        countEl.textContent = `${searchEngine.count.toLocaleString()}장 준비됨`;
+        listEl.innerHTML = `<div class="hist-item" style="text-align:center;padding:18px 12px;color:var(--muted);">검색어, HSC ID(예: <code>09-0177</code>), 또는 제미니에 물어보려던 질문 전체를 붙여넣으세요.<br><b>[⚡ 자동 팩 즉시 복사]</b>를 누르면 검색 → 1-Hop 반례 확장 → 클립보드 복사가 1초 만에 끝납니다.</div>`;
+        searchLastRes = null;
+        return;
+      }
+
+      const res = searchEngine.search(rawQ, { owner: searchOwner, limit: 150 });
+      searchLastRes = res;
+      countEl.textContent = `${res.totalMatches}건 일치`;
+
+      // Hard Gate Banner
+      if (res.hardGates && res.hardGates.length) {
+        gateEl.innerHTML = res.hardGates.map((g) => {
+          const gids = (g.guard_ids || []).length ? ` <code>${escapeHtml(g.guard_ids.join(', '))}</code>` : '';
+          return `<div><b>⚠️ ${escapeHtml(g.name)}</b>: ${escapeHtml(g.warning)}${gids}</div>`;
+        }).join('');
+        gateEl.classList.remove('hidden');
+      } else {
+        gateEl.classList.add('hidden');
+      }
+
+      // Top Matched Clusters Strip (max 3)
+      const topCl = (res.matchedClusters || []).slice(0, 3);
+      if (topCl.length) {
+        clEl.innerHTML = topCl.map((cl) => renderClusterCardHtml(cl, res.terms)).join('');
+        clEl.classList.remove('hidden');
+      } else {
+        clEl.classList.add('hidden');
+      }
+
+      if (!res.results.length) {
+        moreWrap.classList.add('hidden');
+        listEl.innerHTML = `<div class="hist-item" style="text-align:center;padding:16px;color:var(--muted);">일치하는 카드가 없습니다. 다른 키워드나 Owner <b>[전체]</b>로 시도해 보세요.</div>`;
+        return;
+      }
+
+      const shown = res.results.slice(0, searchShownCount);
+      listEl.innerHTML = shown.map((hit) => renderCapsuleCardHtml(hit, res.terms)).join('');
+      moreWrap.classList.toggle('hidden', res.results.length <= searchShownCount);
+    }
+
+    function showMoreSearchResults() {
+      searchShownCount += 25;
+      runCanonSearch();
+    }
+
+    function renderClusterCardHtml(cl, terms) {
+      const pCount = (cl.primary_hscs || []).length;
+      const gCount = (cl.guard_hscs || []).length;
+      const aliasPreview = (cl.aliases || []).slice(0, 4).join(' · ');
+      return `<div class="s-cluster-card">` +
+        `<div class="s-cluster-top">` +
+          `<div>` +
+            `<div class="s-cluster-id">${escapeHtml(cl.id)} · 핵심 ${pCount} / 가드 ${gCount}</div>` +
+            `<div class="s-cluster-title">${highlightTermsHtml(cl.title, terms)}</div>` +
+          `</div>` +
+          `<button class="s-pick-btn" onclick="addClusterSeeds('${escapeHtml(cl.id)}')">+ 클러스터 담기</button>` +
+        `</div>` +
+        (cl.summary ? `<div class="s-cluster-sum">${highlightTermsHtml(cl.summary, terms)}</div>` : '') +
+        (!cl.summary && aliasPreview ? `<div class="s-cluster-sum">별칭: ${highlightTermsHtml(aliasPreview, terms)}</div>` : '') +
+      `</div>`;
+    }
+
+    function renderCapsuleCardHtml(hit, terms) {
+      const c = hit.capsule;
+      const inPack = packSeeds.includes(c.id);
+      const outCnt = (searchEngine.outRels[c.id] || []).length;
+      const inCnt = (searchEngine.inRels[c.id] || []).length;
+      const isExpanded = expandedCards.has(c.id);
+      const hlTerms = hit.matchedTerms && hit.matchedTerms.length ? hit.matchedTerms : terms;
+
+      let detailHtml = '';
+      if (isExpanded) {
+        const sec = (lbl, txt, isNeg) => {
+          if (!txt) return '';
+          return `<div class="s-sec-lbl ${isNeg ? 'neg' : ''}">${lbl}</div><div class="s-sec-body">${highlightTermsHtml(txt, hlTerms)}</div>`;
+        };
+        const outs = searchEngine.outRels[c.id] || [];
+        const ins = searchEngine.inRels[c.id] || [];
+        const relChip = (hid, dirLabel, relType, isCrit) => {
+          const tgt = searchEngine.byId[hid];
+          const tShort = tgt ? tgt.title.slice(0, 26) : '미존재';
+          const already = packSeeds.includes(hid);
+          return `<span class="s-rel-chip ${isCrit ? 'crit' : ''}">` +
+            `<button onclick="jumpToCapsule('${escapeHtml(hid)}')" title="${escapeHtml(relType)}">${escapeHtml(dirLabel)} ${escapeHtml(relType)} → ${escapeHtml(hid)} (${escapeHtml(tShort)})</button>` +
+            `<button class="s-rel-add" onclick="toggleSeed('${escapeHtml(hid)}')">${already ? '✓' : '+'}</button>` +
+          `</span>`;
+        };
+        let relsHtml = '';
+        if (outs.length || ins.length) {
+          relsHtml += `<div class="s-sec-lbl">RELATIONS (나가는 관계 ${outs.length} · 들어오는 관계 ${ins.length})</div><div class="s-rel-list">`;
+          for (const e of outs.slice(0, 14)) relsHtml += relChip(e.target_id, '↗', e.rel_type, e.critical);
+          for (const e of ins.slice(0, 10)) relsHtml += relChip(e.source_id, '↙', e.rel_type, e.critical);
+          relsHtml += `</div>`;
+        }
+        detailHtml = `<div class="s-detail">` +
+          (c.aliases && c.aliases.length ? `<div style="font-size:0.74rem;color:#93c5fd;margin-bottom:4px;">별칭: ${escapeHtml(c.aliases.join('; '))}</div>` : '') +
+          sec('CORE', c.core, false) +
+          sec('BOUNDARY', c.boundary, false) +
+          sec('NEGATIVE_CONSTRAINTS', c.negative_constraints, true) +
+          sec('EXCEPTIONS', c.exceptions, false) +
+          sec('OPEN_FIELDS', c.open_fields, false) +
+          relsHtml +
+        `</div>`;
+      }
+
+      return `<div class="s-card ${inPack ? 'in-pack' : ''}" id="card_${escapeHtml(c.id)}">` +
+        `<div class="s-card-head">` +
+          `<div class="s-badges">` +
+            `<span class="s-id">${escapeHtml(c.id)}</span>` +
+            `<span class="s-tag">Owner ${escapeHtml(c.owner)}</span>` +
+            (c.period ? `<span class="s-tag">${escapeHtml(c.period.slice(0, 24))}</span>` : '') +
+            `<span class="s-tag rel">관계 ${outCnt + inCnt}</span>` +
+          `</div>` +
+          `<button class="s-pick-btn ${inPack ? 'picked' : ''}" onclick="toggleSeed('${escapeHtml(c.id)}')">${inPack ? '✓ 담김' : '+ 담기'}</button>` +
+        `</div>` +
+        `<div class="s-title">${highlightTermsHtml(c.title, hlTerms)}</div>` +
+        `<div class="s-snip">${highlightTermsHtml(hit.snippet || '', hlTerms)}</div>` +
+        `<div class="s-expand-row">` +
+          `<button class="link-btn" onclick="toggleCardExpand('${escapeHtml(c.id)}')">${isExpanded ? '▲ 원문 접기' : '▼ 원문·관계 펼치기'}</button>` +
+          (c.topic_ids && c.topic_ids.length ? `<span style="font-size:0.71rem;color:var(--muted);">${escapeHtml(c.topic_ids.join(', '))}</span>` : '') +
+        `</div>` +
+        detailHtml +
+      `</div>`;
+    }
+
+    function toggleCardExpand(hid) {
+      if (expandedCards.has(hid)) expandedCards.delete(hid);
+      else expandedCards.add(hid);
+      runCanonSearch();
+    }
+
+    function jumpToCapsule(hid) {
+      if (!searchEngine || !searchEngine.byId[hid]) {
+        toast(`${hid} 카드를 찾을 수 없습니다.`);
+        return;
+      }
+      document.getElementById('searchInput').value = hid;
+      searchSubMode = 'cards';
+      searchOwner = 'ALL';
+      document.getElementById('sModeCardsBtn').classList.add('active');
+      document.getElementById('sModeClustersBtn').classList.remove('active');
+      renderOwnerFilterStrip();
+      expandedCards.add(hid);
+      runCanonSearch();
+      const cardEl = document.getElementById('card_' + hid);
+      if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleSeed(hid) {
+      const idx = packSeeds.indexOf(hid);
+      if (idx !== -1) packSeeds.splice(idx, 1);
+      else packSeeds.push(hid);
+      renderPackSeeds();
+      updatePackMetrics();
+      runCanonSearch();
+    }
+
+    function addClusterSeeds(clusterId) {
+      if (!searchEngine) return;
+      const cl = searchEngine.clusterById[clusterId];
+      if (!cl) return;
+      let added = 0;
+      for (const hid of [...(cl.primary_hscs || []), ...(cl.guard_hscs || [])]) {
+        if (searchEngine.byId[hid] && !packSeeds.includes(hid)) {
+          packSeeds.push(hid);
+          added++;
+        }
+      }
+      renderPackSeeds();
+      updatePackMetrics();
+      runCanonSearch();
+      toast(added > 0 ? `+ ${cl.id} (${added}장 추가됨)` : '이미 모두 팩에 담겨 있습니다.');
+    }
+
+    function autoFillSeedsFromSearch() {
+      if (!searchEngine) { toast('먼저 검색 인덱스를 동기화해 주세요.'); return; }
+      const rawQ = document.getElementById('searchInput').value.trim();
+      if (!rawQ) { toast('먼저 검색어나 질문을 입력해 주세요.'); return; }
+      const res = searchLastRes && searchLastRes.query === rawQ
+        ? searchLastRes
+        : searchEngine.search(rawQ, { owner: searchOwner, limit: 150 });
+      const maxTotal = parseInt(document.getElementById('packMaxTotal').value, 10) || 20;
+      const includeGates = document.getElementById('packIncludeGates').checked;
+      packSeeds = searchEngine.buildAutoSeeds(res, { maxTotal, includeHardGates: includeGates });
+      renderPackSeeds();
+      updatePackMetrics();
+      runCanonSearch();
+      toast(`✨ 핵심 카드 ${packSeeds.length}장 자동 선별됨!`);
+    }
+
+    function clearPackSeeds() {
+      packSeeds = [];
+      renderPackSeeds();
+      updatePackMetrics();
+      runCanonSearch();
+    }
+
+    function renderPackSeeds() {
+      const box = document.getElementById('packSeedChips');
+      if (!box) return;
+      if (!packSeeds.length) {
+        box.innerHTML = `<span style="font-size:0.77rem;color:var(--muted);">선택된 시드 카드 없음</span>`;
+        return;
+      }
+      box.innerHTML = packSeeds.map((hid) =>
+        `<span class="s-seed-chip">${escapeHtml(hid)}<button onclick="toggleSeed('${escapeHtml(hid)}')" aria-label="제거">×</button></span>`
+      ).join('');
+    }
+
+    function buildCurrentPack() {
+      if (!searchEngine || !packSeeds.length) return null;
+      const query = document.getElementById('searchInput').value.trim();
+      const hopMode = document.getElementById('packHopMode').value || 'critical';
+      const maxTotal = parseInt(document.getElementById('packMaxTotal').value, 10) || 20;
+      const includeHardGates = document.getElementById('packIncludeGates').checked;
+      const includeGeminiWrapper = document.getElementById('packIncludeWrapper').checked;
+      return searchEngine.buildContextPack(packSeeds, {
+        query,
+        hopMode,
+        maxTotal,
+        includeHardGates,
+        includeGeminiWrapper,
+      });
+    }
+
+    function updatePackMetrics() {
+      const el = document.getElementById('packMetrics');
+      const pre = document.getElementById('packPreviewBox');
+      if (!el) return;
+      const pack = buildCurrentPack();
+      if (!pack) {
+        el.innerHTML = `팩에 담을 카드를 선택하거나 위에서 <b>[⚡ 자동 팩 즉시 복사]</b>를 누르세요.`;
+        if (pre) pre.textContent = '';
+        return;
+      }
+      const kb = (pack.bytes / 1024).toFixed(1);
+      const tokK = (pack.approxTokens / 1000).toFixed(1);
+      el.innerHTML =
+        `<b>총 ${pack.orderedIds.length}장</b> (시드 ${pack.counts.seed} · 1-Hop 반례 ${pack.counts['1hop_critical']} · 일반 관계 ${pack.counts['1hop_rel']} · Hard Gate ${pack.counts.hard_gate})<br>` +
+        `크기: 약 <b>${kb} KB</b> · 추정 <b>~${tokK}K 토큰</b> (Gemini 1회 붙여넣기 최적)`;
+      if (previewOpen && pre) {
+        pre.textContent = pack.markdown;
+      }
+    }
+
+    async function copyPackText(markdown, totalCards, kb) {
+      try {
+        await navigator.clipboard.writeText(markdown);
+        toast(`📋 정본 팩 복사 완료! (${totalCards}장, ${kb} KB) → Gemini에 붙여넣으세요`);
+      } catch (_) {
+        window.prompt('아래 정본 팩을 전체 복사(Ctrl+A, Ctrl+C)하세요:', markdown.slice(0, 4000));
+      }
+    }
+
+    async function quickAutoCopyPack() {
+      if (!searchEngine) {
+        const ok = await syncSearchIndex(true, true);
+        if (!ok || !searchEngine) return;
+      }
+      const rawQ = document.getElementById('searchInput').value.trim();
+      if (!rawQ) { toast('먼저 검색어나 질문을 입력해 주세요.'); return; }
+      autoFillSeedsFromSearch();
+      const pack = buildCurrentPack();
+      if (!pack || !pack.orderedIds.length) {
+        toast('일치하는 정본 카드를 찾지 못했습니다.');
+        return;
+      }
+      await copyPackText(pack.markdown, pack.orderedIds.length, (pack.bytes / 1024).toFixed(1));
+    }
+
+    async function copyBuiltPack() {
+      let pack = buildCurrentPack();
+      if (!pack) {
+        const rawQ = document.getElementById('searchInput').value.trim();
+        if (rawQ && searchEngine) {
+          autoFillSeedsFromSearch();
+          pack = buildCurrentPack();
+        }
+      }
+      if (!pack) { toast('먼저 검색 결과를 채우거나 카드를 담아 주세요.'); return; }
+      await copyPackText(pack.markdown, pack.orderedIds.length, (pack.bytes / 1024).toFixed(1));
+    }
+
+    function downloadBuiltPack() {
+      const pack = buildCurrentPack();
+      if (!pack) { toast('먼저 카드를 담아 주세요.'); return; }
+      const blob = new Blob([pack.markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `haran_context_pack_${pack.orderedIds.length}cards.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('💾 .md 파일 저장됨!');
+    }
+
+    function togglePackPreview() {
+      const pre = document.getElementById('packPreviewBox');
+      if (!pre) return;
+      previewOpen = !previewOpen;
+      pre.classList.toggle('hidden', !previewOpen);
+      if (previewOpen) {
+        const pack = buildCurrentPack();
+        pre.textContent = pack ? pack.markdown : '(선택된 카드가 없습니다)';
+      }
+    }
+
+    function openGeminiForPack() {
+      const active = getActiveProfile();
+      const url = active && active.email
+        ? `https://gemini.google.com/app?authuser=${encodeURIComponent(active.email)}`
+        : 'https://gemini.google.com/app';
+      window.open(url, '_blank', 'noopener');
+    }
 
     (async function init() {
       loadStorage();

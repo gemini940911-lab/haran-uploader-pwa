@@ -1,7 +1,8 @@
-const CACHE_NAME = 'haran-uploader-pwa-v7';
+const CACHE_NAME = 'haran-uploader-pwa-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './canon_search.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
