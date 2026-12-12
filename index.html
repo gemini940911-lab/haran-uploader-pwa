@@ -674,8 +674,8 @@
           <b>🔒 이메일 화이트리스트 자동 동기화</b><br>
           PC <b>Brave·Chrome 확장</b> 또는 폰 <b>Firefox(Tampermonkey)</b>에서 <code>gemini.google.com/usage</code>를 열면 등록된 4개 계정만 자동 인식해 실시간으로 반영합니다. 미등록 5번째 계정은 100% 무시됩니다.
           <div class="q-setup-row">
-            <button class="q-btn ext" onclick="copyInviteLink()">🔗 확장·스크립트 연결링크 복사</button>
-            <a class="q-btn" href="./haran-gemini-usage-sync.user.js" target="_blank" rel="noopener">🦊 폰 스크립트 설치</a>
+            <button class="q-btn ext" onclick="copyMacroDroidUrl()">🤖 MacroDroid URL 복사</button>
+            <button class="q-btn" onclick="copyInviteLink()">🔗 PC확장 링크 복사</button>
           </div>
         </div>
       </div>
@@ -832,9 +832,25 @@
     function formatSourceLabel(src) {
       if (!src) return '';
       if (src.indexOf('extension') !== -1 || src === 'pc') return 'PC 확장';
+      if (src.indexOf('macro') !== -1) return '매크로';
       if (src.indexOf('userscript') !== -1 || src === 'mobile') return '모바일 자동';
       if (src === 'manual') return '직접 입력';
       return src;
+    }
+
+    async function copyMacroDroidUrl() {
+      const active = getActiveProfile();
+      if (!active || !apiUrl) {
+        toast('먼저 업로더 탭에서 서버와 계정을 연결해 주세요.');
+        return;
+      }
+      const url = `${apiUrl}?action=pwa_update_quota_raw&source=macrodroid&key=${encodeURIComponent(active.key)}&email=`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('🤖 MacroDroid용 POST 기본 URL 복사됨! (뒤에 이메일만 붙이세요)');
+      } catch (_) {
+        window.prompt('MacroDroid POST URL (뒤에 이메일 붙이기):', url);
+      }
     }
 
     function parseKoreanResetTimestamp(text) {
