@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="하란 업로더">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <title>하란 원클릭 업로더</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151e31;
+      --card2: #0f172a;
+      --border: #2b3954;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: calc(14px + env(safe-area-inset-top)) 12px calc(48px + env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+      min-height: 100dvh;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; }
+    h1 { font-size: 1.12rem; margin: 0; letter-spacing: -0.01em; }
+    .hdr-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn.connected { border-color: rgba(34, 197, 94, 0.55); color: #86efac; }
+    .icon-btn.disconnected { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #0c2a44, #172554);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner .txt { font-size: 0.82rem; color: #e0f2fe; }
+    .install-banner button {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #06253b;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Multi-user 1-tap switcher */
+    .profiles { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+    }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; }
+    .pill.active .dot { background: var(--ok); }
+    .pill-add { border-style: dashed; color: var(--muted); font-weight: 500; }
+
+    .active-meta {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .link-btn.danger { color: #f87171; }
+
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="password"], input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      background: #080d18;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    textarea { min-height: 210px; resize: vertical; line-height: 1.45; }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    .preflight {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      background: #0b1324;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: none;
+    }
+    .preflight.show { display: block; }
+    .preflight.ok { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .preflight.warn { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+    .preflight.err { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    button.btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn:active { opacity: 0.82; }
+    .btn-primary {
+      background: var(--accent);
+      color: #06253b;
+      width: 100%;
+      font-size: 0.96rem;
+      padding: 14px 16px;
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { background: #24324a; color: var(--text); flex: 1; min-width: 110px; }
+    .btn-copy-err { background: #3b1d24; color: #fecaca; border: 1px solid #ef4444; width: 100%; margin-top: 10px; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .status-box { display: none; white-space: pre-wrap; font-size: 0.86rem; word-break: break-word; }
+    .status-box.show { display: block; }
+    .status-box.ok { border-color: var(--ok); }
+    .status-box.err { border-color: var(--err); }
+    .status-box.warn { border-color: var(--warn); }
+    a { color: var(--accent); }
+
+    .hist-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+    .hist-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; }
+    .hist-sub { color: var(--muted); font-size: 0.75rem; margin-top: 3px; }
+    .tag-ok { color: var(--ok); }
+    .tag-err { color: var(--err); }
+    .tag-run { color: var(--warn); }
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 99;
+      display: none;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img src="./icon-192.png" alt="하란">
+        <h1>하란 업로더</h1>
+      </div>
+      <div class="hdr-actions">
+        <button id="serverBtn" class="icon-btn disconnected" onclick="toggleServerCard()">⚙️ 서버 설정</button>
+      </div>
+    </header>
+
+    <!-- Native PWA Install Prompt -->
+    <div id="installBanner" class="install-banner">
+      <div class="txt">📲 <b>전용 앱으로 설치</b>하면 주소창 없이 풀스크린 &amp; 공유 메뉴로 바로 쓸 수 있습니다.</div>
+      <button onclick="installPwa()">앱 설치</button>
+    </div>
+
+    <!-- 0. Backend Apps Script Server URL Setup (1-time per device) -->
+    <div id="serverCard" class="card hidden">
+      <div class="section-title">
+        <span>🔌 하란 브리지 서버 연결 (최초 1회)</span>
+        <button class="link-btn" id="closeServerBtn" onclick="toggleServerCard(false)">닫기</button>
+      </div>
+      <label for="apiUrlInput">Apps Script 웹 앱 URL (`https://script.google.com/macros/s/.../exec`)</label>
+      <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      <div class="row">
+        <button class="btn btn-secondary" onclick="pasteApiUrl()">📋 주소 붙여넣기</button>
+        <button class="btn btn-secondary" style="background:var(--accent);color:#06253b;" id="saveApiBtn" onclick="saveAndTestApiUrl()">✓ 연결 저장</button>
+      </div>
+      <div id="apiErr" style="color:#fca5a5;font-size:0.8rem;margin-top:6px;"></div>
+    </div>
+
+    <!-- 1. Multi-Account 1-Tap Switcher -->
+    <div class="card" id="accountCard">
+      <div class="section-title">
+        <span>👤 제출 계정 선택 (1탭 전환)</span>
+        <span id="profileCount">0명 저장됨</span>
+      </div>
+      <div class="profiles" id="profilePills"></div>
+
+      <div id="activeMeta" class="active-meta hidden">
+        <span id="activeMetaText"></span>
+        <div style="display:flex;gap:8px;">
+          <button class="link-btn" onclick="copyInviteLink()">내 세팅링크 복사</button>
+          <button class="link-btn danger" onclick="removeActiveProfile()">기기에서 삭제</button>
+        </div>
+      </div>
+
+      <div id="addKeyBox" class="hidden" style="margin-top:12px;">
+        <label for="keyInput">팀원 개인 키 추가 (`hk_...` · 1회 인증 시 이 폰에 영구 저장)</label>
+        <input type="password" id="keyInput" placeholder="hk_..." autocomplete="off">
+        <div class="row">
+          <button class="btn btn-secondary" onclick="pasteKeyFromClipboard()">📋 키 붙여넣기</button>
+          <button class="btn btn-secondary" style="background:var(--accent);color:#06253b;" id="verifyBtn" onclick="manualAddKey()">✓ 계정 추가</button>
+          <button class="btn btn-secondary hidden" id="cancelAddBtn" onclick="toggleAddBox(false)">닫기</button>
+        </div>
+        <div id="addKeyErr" style="color:#fca5a5;font-size:0.8rem;margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- 2. Patch Paste & 1-Tap Submit -->
+    <div class="card hidden" id="uploadCard">
+      <div class="section-title">
+        <span>📄 패치 붙여넣기 (HARAN / FICTION)</span>
+        <span id="sizeBadge">0 KB</span>
+      </div>
+
+      <div class="row" style="margin-top:0;margin-bottom:8px;">
+        <button class="btn btn-secondary" onclick="pasteFromClipboard()">📋 클립보드 원클릭 붙여넣기</button>
+        <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="clearInput()">비우기</button>
+      </div>
+
+      <textarea id="patchInput" oninput="runPreflight()" placeholder="=== HARAN-PATCH V1 ===&#10;PATCH_ID: ...&#10;--- OP: CREATE ---&#10;...&#10;--- END OP ---"></textarea>
+
+      <div id="preflightBox" class="preflight"></div>
+
+      <label class="check-row">
+        <input type="checkbox" id="notifyEmail" checked>
+        완료·오류 영수증을 선택한 계정의 Gmail로도 받기
+      </label>
+
+      <div class="row">
+        <button class="btn btn-primary" id="submitBtn" onclick="submitPatch()">🚀 검증 및 즉시 반영</button>
+      </div>
+    </div>
+
+    <!-- 3. Live Result Card -->
+    <div class="card status-box" id="statusBox"></div>
+
+    <!-- 4. Recent Submissions on This Device -->
+    <div class="card hidden" id="historyCard">
+      <div class="section-title">
+        <span>🕒 이 기기 최근 제출 기록</span>
+        <button class="link-btn" onclick="clearHistory()">기록 비우기</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LS_API_URL = 'haran_pwa_api_url_v1';
+    const LS_PROFILES = 'haran_profiles_v2';
+    const LS_ACTIVE = 'haran_active_email_v2';
+    const LS_HISTORY = 'haran_history_v2';
+
+    let apiUrl = '';
+    let profiles = [];
+    let activeEmail = '';
+    let activePollSubId = '';
+    let pollTimer = null;
+    let lastErrorText = '';
+    let deferredInstallPrompt = null;
+
+    // Register Service Worker for installable PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('installBanner').classList.add('show');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+      toast('🎉 하란 업로더 앱 설치 완료!');
+    });
+
+    async function installPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Zero-CORS-preflight JSON call to Google Apps Script Web App
+    async function callGas(payload) {
+      if (!apiUrl) throw new Error('먼저 상단 [⚙️ 서버 설정]에서 Apps Script 웹 앱 URL을 연결해 주세요.');
+      const resp = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow',
+      });
+      const text = await resp.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_) {
+        throw new Error('서버 응답이 JSON이 아닙니다. Apps Script 최신 Code.gs 배포(새 버전 · 모든 사용자)를 확인하세요.');
+      }
+      return parsed;
+    }
+
+    function loadStorage() {
+      try {
+        apiUrl = (localStorage.getItem(LS_API_URL) || '').trim();
+        const raw = localStorage.getItem(LS_PROFILES);
+        profiles = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(profiles)) profiles = [];
+        activeEmail = localStorage.getItem(LS_ACTIVE) || '';
+      } catch (_) {
+        apiUrl = '';
+        profiles = [];
+        activeEmail = '';
+      }
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(LS_API_URL, apiUrl);
+        localStorage.setItem(LS_PROFILES, JSON.stringify(profiles));
+        localStorage.setItem(LS_ACTIVE, activeEmail);
+      } catch (_) {}
+    }
+
+    function renderServerState() {
+      const btn = document.getElementById('serverBtn');
+      const card = document.getElementById('serverCard');
+      const closeBtn = document.getElementById('closeServerBtn');
+      document.getElementById('apiUrlInput').value = apiUrl;
+      if (apiUrl) {
+        btn.textContent = '🟢 서버 연결됨';
+        btn.className = 'icon-btn connected';
+        closeBtn.classList.remove('hidden');
+      } else {
+        btn.textContent = '⚙️ 서버 설정 필요';
+        btn.className = 'icon-btn disconnected';
+        card.classList.remove('hidden');
+        closeBtn.classList.add('hidden');
+      }
+    }
+
+    function toggleServerCard(force) {
+      const card = document.getElementById('serverCard');
+      document.getElementById('apiErr').textContent = '';
+      if (typeof force === 'boolean') {
+        card.classList.toggle('hidden', !force);
+      } else {
+        card.classList.toggle('hidden');
+      }
+    }
+
+    async function pasteApiUrl() {
+      try {
+        const txt = (await navigator.clipboard.readText() || '').trim();
+        if (txt) {
+          document.getElementById('apiUrlInput').value = txt;
+          toast('주소를 붙여넣었습니다.');
+        }
+      } catch (_) {
+        alert('입력칸을 길게 눌러 직접 붙여넣어 주세요.');
+      }
+    }
+
+    async function saveAndTestApiUrl() {
+      const input = document.getElementById('apiUrlInput').value.trim();
+      const errEl = document.getElementById('apiErr');
+      const btn = document.getElementById('saveApiBtn');
+      errEl.textContent = '';
+      // Extract clean .../exec URL if user pasted a ?k=... bookmark
+      const m = input.match(/(https:\/\/script\.google\.com\/macros\/s\/[^?\s]+\/exec)/);
+      const cleanUrl = m ? m[1] : input;
+      if (!cleanUrl.startsWith('https://script.google.com/macros/s/')) {
+        errEl.textContent = '올바른 Apps Script 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 입력해 주세요.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '연결 테스트 중...';
+      const prev = apiUrl;
+      apiUrl = cleanUrl;
+      try {
+        const res = await callGas({ action: 'pwa_ping' });
+        if (!res || !res.ok) throw new Error((res && res.error) || '연결 응답 오류');
+        saveStorage();
+        renderServerState();
+        toggleServerCard(false);
+        renderProfiles();
+        toast('🟢 브리지 서버 연결 완료!');
+      } catch (err) {
+        apiUrl = prev;
+        errEl.textContent = '연결 실패: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ 연결 저장';
+      }
+    }
+
+    function getActiveProfile() {
+      return profiles.find((p) => p.email === activeEmail) || profiles[0] || null;
+    }
+
+    function renderProfiles() {
+      const container = document.getElementById('profilePills');
+      const active = getActiveProfile();
+      if (active) activeEmail = active.email;
+      document.getElementById('profileCount').textContent = `${profiles.length}명 저장됨`;
+
+      let html = '';
+      for (const p of profiles) {
+        const isAct = active && p.email === active.email;
+        html += `<button class="pill ${isAct ? 'active' : ''}" onclick="selectProfile('${escapeHtml(p.email)}')">` +
+          `<span class="dot"></span>${escapeHtml(p.name)}</button>`;
+      }
+      html += `<button class="pill pill-add" onclick="toggleAddBox(true)">+ 계정 추가</button>`;
+      container.innerHTML = html;
+
+      const metaEl = document.getElementById('activeMeta');
+      const uploadEl = document.getElementById('uploadCard');
+      const submitBtn = document.getElementById('submitBtn');
+
+      if (active) {
+        metaEl.classList.remove('hidden');
+        document.getElementById('activeMetaText').textContent = `${active.name} (${active.email})`;
+        uploadEl.classList.remove('hidden');
+        if (!submitBtn.disabled) {
+          submitBtn.textContent = `🚀 [${active.name}] 이름으로 검증 및 즉시 반영`;
+        }
+        document.getElementById('cancelAddBtn').classList.remove('hidden');
+      } else {
+        metaEl.classList.add('hidden');
+        uploadEl.classList.add('hidden');
+        if (apiUrl) document.getElementById('addKeyBox').classList.remove('hidden');
+        document.getElementById('cancelAddBtn').classList.add('hidden');
+      }
+    }
+
+    function selectProfile(email) {
+      activeEmail = email;
+      saveStorage();
+      renderProfiles();
+      const active = getActiveProfile();
+      if (active) toast(`제출 계정 전환: ${active.name}`);
+    }
+
+    function toggleAddBox(show) {
+      const box = document.getElementById('addKeyBox');
+      document.getElementById('addKeyErr').textContent = '';
+      if (show) {
+        if (!apiUrl) {
+          toggleServerCard(true);
+          toast('먼저 브리지 서버 URL을 연결해 주세요.');
+          return;
+        }
+        box.classList.remove('hidden');
+        document.getElementById('keyInput').focus();
+      } else if (profiles.length > 0) {
+        box.classList.add('hidden');
+      }
+    }
+
+    function removeActiveProfile() {
+      const active = getActiveProfile();
+      if (!active) return;
+      if (!confirm(`이 기기에서 [${active.name}] 계정을 삭제할까요?`)) return;
+      profiles = profiles.filter((p) => p.email !== active.email);
+      activeEmail = profiles[0] ? profiles[0].email : '';
+      saveStorage();
+      renderProfiles();
+      toast('계정이 제거되었습니다.');
+    }
+
+    async function copyInviteLink() {
+      const active = getActiveProfile();
+      if (!active || !apiUrl) return;
+      const base = location.origin + location.pathname;
+      const link = `${base}?api=${encodeURIComponent(apiUrl)}&k=${encodeURIComponent(active.key)}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        toast(`[${active.name}] 원클릭 자동세팅 링크 복사됨!`);
+      } catch (_) {
+        window.prompt('원클릭 세팅 링크:', link);
+      }
+    }
+
+    async function verifyAndStoreKey(rawKey, silent) {
+      const k = String(rawKey || '').trim();
+      if (!k) return;
+      const errEl = document.getElementById('addKeyErr');
+      const btn = document.getElementById('verifyBtn');
+      if (!silent) {
+        errEl.textContent = '';
+        btn.disabled = true;
+        btn.textContent = '확인 중...';
+      }
+      try {
+        const res = await callGas({ action: 'pwa_verify_key', key: k });
+        if (res && res.ok) {
+          profiles = profiles.filter((p) => p.email !== res.email);
+          profiles.push({ email: res.email, name: res.name, role: res.role || 'contributor', key: k });
+          activeEmail = res.email;
+          saveStorage();
+          document.getElementById('keyInput').value = '';
+          document.getElementById('addKeyBox').classList.add('hidden');
+          renderProfiles();
+          toast(`✓ [${res.name}] 계정이 등록되었습니다!`);
+        } else {
+          errEl.textContent = (res && res.error) || '유효하지 않은 개인 키입니다.';
+          document.getElementById('addKeyBox').classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.textContent = '통신 오류: ' + err.message;
+        document.getElementById('addKeyBox').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ 계정 추가';
+      }
+    }
+
+    function manualAddKey() {
+      const k = document.getElementById('keyInput').value.trim();
+      if (!k) return;
+      verifyAndStoreKey(k, false);
+    }
+
+    async function pasteKeyFromClipboard() {
+      try {
+        const txt = (await navigator.clipboard.readText() || '').trim();
+        if (txt) {
+          const m = txt.match(/(hk_[A-Za-z0-9_-]+)/);
+          document.getElementById('keyInput').value = m ? m[1] : txt;
+          toast('키를 붙여넣었습니다.');
+        }
+      } catch (_) {
+        alert('입력칸을 길게 눌러 직접 붙여넣어 주세요.');
+      }
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) {
+          document.getElementById('patchInput').value = txt;
+          runPreflight();
+          toast('패치를 붙여넣었습니다.');
+        } else {
+          toast('클립보드가 비어 있습니다.');
+        }
+      } catch (_) {
+        alert('입력칸을 길게 눌러 직접 붙여넣어 주세요.');
+      }
+    }
+
+    function clearInput() {
+      document.getElementById('patchInput').value = '';
+      runPreflight();
+    }
+
+    function runPreflight() {
+      const raw = document.getElementById('patchInput').value || '';
+      const bytes = new Blob([raw]).size;
+      document.getElementById('sizeBadge').textContent = `${(bytes / 1024).toFixed(1)} KB`;
+      const box = document.getElementById('preflightBox');
+      if (!raw.trim()) {
+        box.className = 'preflight';
+        box.textContent = '';
+        return { ok: false };
+      }
+
+      const isFiction = raw.includes('=== FICTION-PATCH');
+      const isCanon = raw.includes('=== HARAN-PATCH');
+      if (!isFiction && !isCanon) {
+        box.className = 'preflight show err';
+        box.textContent = '❌ 패치 시작 표식(=== HARAN-PATCH V1 === 또는 === FICTION-PATCH V1 ===)이 없습니다.';
+        return { ok: false };
+      }
+
+      const opMatches = [...raw.matchAll(/---\s*OP:\s*([A-Z_]+)\s*---/g)].map((m) => m[1]);
+      const endOps = (raw.match(/---\s*END OP\s*---/g) || []).length;
+      const openBlk = (raw.match(/^[A-Z0-9_]+:\s*<<<\s*$/gm) || []).length;
+      const closeBlk = (raw.match(/^\s*>>>\s*$/gm) || []).length;
+
+      if (!opMatches.length) {
+        box.className = 'preflight show err';
+        box.textContent = '❌ 실행할 OP 블록(--- OP: ... ---)이 0건입니다.';
+        return { ok: false };
+      }
+      if (opMatches.length !== endOps) {
+        box.className = 'preflight show warn';
+        box.textContent = `⚠️ OP 열림(${opMatches.length})과 END OP(${endOps}) 개수가 다릅니다.`;
+        return { ok: true };
+      }
+      if (openBlk !== closeBlk) {
+        box.className = 'preflight show warn';
+        box.textContent = `⚠️ <<< 열림(${openBlk})과 >>> 닫힘(${closeBlk}) 개수가 다릅니다.`;
+        return { ok: true };
+      }
+      if (bytes > 55000) {
+        box.className = 'preflight show err';
+        box.textContent = `❌ 용량 초과 (${(bytes / 1024).toFixed(1)}KB > 55KB). 2회로 나눠 보내주세요.`;
+        return { ok: false };
+      }
+
+      const kind = isFiction ? 'FICTION-PATCH' : 'HARAN-PATCH';
+      box.className = 'preflight show ok';
+      box.textContent = `✓ 사전 문법 점검 통과 · ${kind} · 작업 ${opMatches.length}건 (${opMatches.join(', ')})`;
+      return { ok: true };
+    }
+
+    function showStatus(html, kind, errCopyPayload) {
+      const box = document.getElementById('statusBox');
+      box.className = 'card status-box show' + (kind ? ' ' + kind : '');
+      lastErrorText = errCopyPayload || '';
+      let full = html;
+      if (lastErrorText) {
+        full += `<button class="btn btn-copy-err" onclick="copyLastError()">📋 오류 내용 복사해서 제미니에 붙여넣기</button>`;
+      }
+      box.innerHTML = full;
+    }
+
+    async function copyLastError() {
+      if (!lastErrorText) return;
+      const prompt = `아래 하란 패치 자동 검수 오류를 고쳐서 표준 HARAN-PATCH V1 형식으로 다시 뽑아줘:\n\n${lastErrorText}`;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        toast('오류 수정 요청문을 복사했습니다!');
+      } catch (_) {
+        window.prompt('아래 텍스트를 복사하세요:', prompt);
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function saveHistoryItem(item) {
+      let arr = loadHistory().filter((x) => x.subId !== item.subId);
+      arr.unshift(item);
+      arr = arr.slice(0, 10);
+      try { localStorage.setItem(LS_HISTORY, JSON.stringify(arr)); } catch (_) {}
+      renderHistory();
+    }
+
+    function clearHistory() {
+      try { localStorage.removeItem(LS_HISTORY); } catch (_) {}
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const arr = loadHistory();
+      const card = document.getElementById('historyCard');
+      const list = document.getElementById('historyList');
+      if (!arr.length) { card.classList.add('hidden'); return; }
+      card.classList.remove('hidden');
+      list.innerHTML = arr.map((h) => {
+        const cls = h.status === 'completed' ? 'tag-ok' : (h.status === 'failed' ? 'tag-err' : 'tag-run');
+        const icon = h.status === 'completed' ? '✅ 완료' : (h.status === 'failed' ? '❌ 실패' : '⏳ 진행중');
+        const link = h.commitUrl ? ` · <a href="${escapeHtml(h.commitUrl)}" target="_blank">커밋</a>` : '';
+        return `<div class="hist-item">` +
+          `<div class="hist-top"><span>[${escapeHtml(h.name)}] ${escapeHtml(h.patchId || h.subId)}</span><span class="${cls}">${icon}</span></div>` +
+          `<div class="hist-sub">${escapeHtml(h.summary || h.time)}${link}</div>` +
+          `</div>`;
+      }).join('');
+    }
+
+    async function submitPatch() {
+      const active = getActiveProfile();
+      if (!active) { alert('먼저 계정을 등록·선택해 주세요.'); return; }
+      const txt = document.getElementById('patchInput').value.trim();
+      if (!txt) { alert('패치 내용을 먼저 붙여넣어 주세요.'); return; }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = `⏳ [${active.name}] 전송 중...`;
+      showStatus(`⏳ [${escapeHtml(active.name)}] 계정으로 GitHub 자동 검수 엔진에 전송 중...`, '');
+
+      const notify = document.getElementById('notifyEmail').checked;
+      try {
+        const res = await callGas({
+          action: 'pwa_submit_patch',
+          key: active.key,
+          patch_text: txt,
+          notify_email: notify,
+        });
+        if (!res || !res.ok) {
+          btn.disabled = false;
+          renderProfiles();
+          const msg = (res && res.error) || '알 수 없는 오류';
+          showStatus('❌ 전송 실패:\n' + escapeHtml(msg), 'err', msg);
+          return;
+        }
+        const subId = res.submission_id;
+        activePollSubId = subId;
+        saveHistoryItem({
+          subId,
+          name: active.name,
+          email: active.email,
+          status: 'queued',
+          time: new Date().toLocaleTimeString('ko-KR'),
+          summary: 'GitHub 자동 검수 진행 중...',
+        });
+        showStatus(
+          `⏳ [${escapeHtml(active.name)}] 접수 완료 (${escapeHtml(subId)})!\n` +
+            `자동 검수 · 정본 반영 · Google Drive 동기화 진행 중 (약 45~60초)...\n` +
+            `(다른 앱을 보다가 돌아오셔도 결과를 자동으로 이어서 표시합니다.)`,
+          'warn'
+        );
+        startPolling(subId, active, 0);
+      } catch (err) {
+        btn.disabled = false;
+        renderProfiles();
+        showStatus('❌ 통신 오류: ' + escapeHtml(err.message), 'err', err.message);
+      }
+    }
+
+    async function checkStatusOnce(subId, profile, tries) {
+      try {
+        const res = await callGas({ action: 'pwa_get_status', key: profile.key, submission_id: subId });
+        if (!res || !res.ok || !res.record || res.record.status === 'queued') {
+          startPolling(subId, profile, tries + 1);
+          return;
+        }
+        const r = res.record;
+        activePollSubId = '';
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = false;
+        renderProfiles();
+
+        if (r.status === 'completed' && r.ok) {
+          const parts = [`✅ 반영 완료! (${escapeHtml(r.patch_id || subId)})`];
+          parts.push(`• 제출자: ${escapeHtml(r.submitter_name || profile.name)} (${escapeHtml(r.submitter_email || profile.email)})`);
+          if (r.summary) parts.push(`• 요약: ${escapeHtml(r.summary)}`);
+          if (r.created_ids && r.created_ids.length) parts.push(`• 신규 발급: ${escapeHtml(r.created_ids.join(', '))}`);
+          if (r.modified_ids && r.modified_ids.length) parts.push(`• 수정 항목: ${escapeHtml(r.modified_ids.join(', '))}`);
+          if (r.changed_drive_files && r.changed_drive_files.length) {
+            parts.push(`\n🔄 NotebookLM에서 [동기화]할 파일:\n  - ${r.changed_drive_files.map(escapeHtml).join('\n  - ')}`);
+          }
+          if (r.commit_url) {
+            parts.push(`\n🔗 <a href="${escapeHtml(r.commit_url)}" target="_blank">GitHub 커밋 보기 (1클릭 롤백 가능)</a>`);
+          }
+          showStatus(parts.join('\n'), 'ok');
+          document.getElementById('patchInput').value = '';
+          runPreflight();
+          saveHistoryItem({
+            subId,
+            patchId: r.patch_id || subId,
+            name: r.submitter_name || profile.name,
+            email: profile.email,
+            status: 'completed',
+            summary: r.summary || '반영 완료',
+            commitUrl: r.commit_url || '',
+            time: new Date().toLocaleTimeString('ko-KR'),
+          });
+        } else {
+          const rawErrs = (r.errors || ['상세 오류는 Actions 로그를 확인하세요.']).map((e) => '• ' + e).join('\n');
+          const runLink = r.run_url ? `\n\n🔗 <a href="${escapeHtml(r.run_url)}" target="_blank">실행 로그 보기</a>` : '';
+          showStatus(`❌ 자동 검수 오류 (정본 미수정)\n\n${escapeHtml(rawErrs)}${runLink}`, 'err', rawErrs);
+          saveHistoryItem({
+            subId,
+            patchId: r.patch_id || subId,
+            name: profile.name,
+            email: profile.email,
+            status: 'failed',
+            summary: (r.errors && r.errors[0]) ? String(r.errors[0]).slice(0, 80) : '검수 오류',
+            time: new Date().toLocaleTimeString('ko-KR'),
+          });
+        }
+      } catch (_) {
+        startPolling(subId, profile, tries + 1);
+      }
+    }
+
+    function startPolling(subId, profile, tries) {
+      if (pollTimer) clearTimeout(pollTimer);
+      if (tries > 45) {
+        activePollSubId = '';
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = false;
+        renderProfiles();
+        showStatus(`ℹ️ 처리 시간이 2분을 넘었습니다 (ID: ${escapeHtml(subId)}). 백그라운드에서 완료 시 이메일로 알림이 갑니다.`, 'warn');
+        return;
+      }
+      pollTimer = setTimeout(() => checkStatusOnce(subId, profile, tries), 3000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && activePollSubId) {
+        const active = getActiveProfile();
+        if (active) checkStatusOnce(activePollSubId, active, 0);
+      }
+    });
+
+    (async function init() {
+      loadStorage();
+
+      // Handle URL params: ?api=... & ?k=... & Android Share Target (?shared_text=...)
+      const params = new URLSearchParams(location.search);
+      const paramApi = (params.get('api') || '').trim();
+      const paramKey = (params.get('k') || '').trim();
+      const sharedText = [params.get('shared_title'), params.get('shared_text'), params.get('shared_url')]
+        .filter(Boolean)
+        .join('\n')
+        .trim();
+
+      let cleanedUrl = false;
+      if (paramApi && paramApi.startsWith('https://script.google.com/macros/s/')) {
+        apiUrl = paramApi;
+        saveStorage();
+        cleanedUrl = true;
+      }
+
+      renderServerState();
+      renderProfiles();
+      renderHistory();
+
+      if (sharedText) {
+        document.getElementById('patchInput').value = sharedText;
+        runPreflight();
+        toast('📥 공유된 패치를 불러왔습니다!');
+        cleanedUrl = true;
+      }
+
+      if (paramKey && apiUrl) {
+        const already = profiles.find((p) => p.key === paramKey);
+        if (already) {
+          activeEmail = already.email;
+          saveStorage();
+          renderProfiles();
+        } else {
+          await verifyAndStoreKey(paramKey, true);
+        }
+        cleanedUrl = true;
+      }
+
+      // Clean sensitive query params from address bar after importing
+      if (cleanedUrl && window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, location.pathname);
+      }
+    })();
+  </script>
+</body>
+</html>
