@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haran-uploader-pwa-v4';
+const CACHE_NAME = 'haran-uploader-pwa-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',

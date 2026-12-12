@@ -615,6 +615,7 @@
         </div>
 
         <div id="quotaUpgradeBanner" class="q-banner hidden"></div>
+        <div id="quotaBatchBanner" class="q-banner hidden" style="background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.45);color:#bae6fd;white-space:pre-line;"></div>
 
         <div class="quota-summary">
           <div class="q-stat">
@@ -629,6 +630,10 @@
             <div class="num" id="qStatUpdated" style="color:var(--accent);font-size:0.88rem;">-</div>
             <div class="lbl">최근 동기화</div>
           </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <button class="btn btn-primary" id="mobileSweepBtn" style="padding:11px 14px;font-size:0.88rem;" onclick="startMobileOneClickSweep()">⚡ 4계정 원클릭 순회 갱신 (Firefox)</button>
         </div>
 
         <!-- Optional Manual Quick-Update Form (Fallback) -->
@@ -1111,6 +1116,75 @@
         `</div>`;
       }).join('');
     }
+
+    function isUserscriptInstalled() {
+      return !!(document.documentElement && document.documentElement.dataset && document.documentElement.dataset.haranUserscript);
+    }
+
+    function updateMobileSweepBtn() {
+      const btn = document.getElementById('mobileSweepBtn');
+      if (!btn) return;
+      if (isUserscriptInstalled()) {
+        btn.textContent = '⚡ 4계정 원클릭 순회 갱신 (자동 연동됨)';
+      } else {
+        btn.textContent = '⚡ 4계정 원클릭 순회 갱신 (Firefox 전용)';
+      }
+    }
+
+    function showBatchResultBanner(summary) {
+      const box = document.getElementById('quotaBatchBanner');
+      if (!box || !summary || !Array.isArray(summary.results) || !summary.results.length) return;
+      const lines = summary.results.map((r) => {
+        const icon = r.status === 'synced' ? '✅' : (r.status === 'not_signed_in' ? '⏭️' : '⚠️');
+        const label = String(r.email || '').split('@')[0];
+        return `${icon} ${label}: ${r.detail || r.status}`;
+      });
+      box.textContent = '⚡ 원클릭 순회 갱신 결과\n' + lines.join('\n');
+      box.classList.remove('hidden');
+    }
+
+    function startMobileOneClickSweep() {
+      const active = getActiveProfile();
+      if (!apiUrl || !active) {
+        toast('먼저 [📤 패치 업로더] 탭에서 서버와 계정을 연결해 주세요.');
+        return;
+      }
+      const accounts = getDisplayAccounts();
+      const emails = accounts.map((a) => a.email).filter(Boolean);
+      if (!emails.length) {
+        toast('먼저 [🔄 새로고침]으로 화이트리스트 계정을 불러와 주세요.');
+        return;
+      }
+      if (!isUserscriptInstalled()) {
+        const box = document.getElementById('quotaBatchBanner');
+        if (box) {
+          box.textContent = 'ℹ️ 폰 원클릭 순회 갱신은 안드로이드 Firefox + Tampermonkey 확장 환경에서 작동합니다.\n1) Firefox에서 Tampermonkey 설치\n2) 아래 [🦊 폰 스크립트 설치] 클릭\n3) Firefox에서 이 페이지를 열어 버튼을 누르면 4계정을 10초 만에 자동 순회합니다.';
+          box.classList.remove('hidden');
+        }
+        toast('Firefox + Tampermonkey 스크립트가 감지되지 않았습니다.');
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('haran-start-mobile-batch', {
+        detail: {
+          apiUrl: apiUrl,
+          key: active.key,
+          emails: emails,
+          returnUrl: location.origin + location.pathname,
+        },
+      }));
+    }
+
+    window.addEventListener('haran-userscript-ready', () => {
+      updateMobileSweepBtn();
+    });
+
+    window.addEventListener('haran-mobile-batch-done', (ev) => {
+      if (ev && ev.detail) {
+        showBatchResultBanner(ev.detail);
+        switchTab('quota');
+        syncQuotaBoard(true);
+      }
+    });
 
     function startQuotaTicker() {
       if (quotaTickInterval) clearInterval(quotaTickInterval);
@@ -1616,9 +1690,18 @@
       renderProfiles();
       renderHistory();
       renderQuotaBoard();
+      updateMobileSweepBtn();
       startQuotaTicker();
       if (apiUrl && getActiveProfile()) {
         syncQuotaBoard(false);
+      }
+
+      if (location.hash === '#quota_synced=1') {
+        switchTab('quota');
+        syncQuotaBoard(true);
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, location.pathname);
+        }
       }
 
       if (sharedText) {

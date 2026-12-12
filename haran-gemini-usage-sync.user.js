@@ -1,10 +1,13 @@
 // ==UserScript==
-// @name         하란 Gemini 사용량 자동 동기화 (이메일 화이트리스트)
+// @name         하란 Gemini 사용량 자동 동기화 (이메일 화이트리스트 + 원클릭 순회)
 // @namespace    https://gemini940911-lab.github.io/haran-uploader-pwa/
-// @version      1.0.0
-// @description  Firefox Android / Edge Android / PC Tampermonkey에서 gemini.google.com/usage를 열면 등록된 화이트리스트 계정의 현재 사용량·주간 한도만 안전하게 하란 PWA 서버로 자동 동기화합니다.
+// @version      1.1.0
+// @description  Firefox Android / PC Tampermonkey에서 gemini.google.com/usage를 열거나 PWA 원클릭 버튼으로 등록된 4개 계정의 현재 사용량·주간 한도를 안전하게 자동 순회 동기화합니다.
 // @match        https://gemini.google.com/usage*
 // @match        https://gemini.google.com/u/*/usage*
+// @match        https://gemini940911-lab.github.io/haran-uploader-pwa/*
+// @downloadURL  https://gemini940911-lab.github.io/haran-uploader-pwa/haran-gemini-usage-sync.user.js
+// @updateURL    https://gemini940911-lab.github.io/haran-uploader-pwa/haran-gemini-usage-sync.user.js
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -17,10 +20,14 @@
 (() => {
   'use strict';
 
+  const SCRIPT_VERSION = '1.1.0';
   const EMAIL_RE = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
-  const MAX_WAIT_MS = 14000;
-  const POLL_MS = 700;
+  const MAX_WAIT_MS = 12000;
+  const POLL_MS = 600;
   const DEDUPE_MS = 90 * 1000;
+  const BATCH_TTL_MS = 90 * 1000;
+  const PWA_HOST = 'gemini940911-lab.github.io';
+  const DEFAULT_PWA_URL = 'https://gemini940911-lab.github.io/haran-uploader-pwa/';
 
   function getCfg() {
     return {
@@ -29,6 +36,20 @@
       whitelist: GM_getValue('haran_whitelist', []),
       lastSent: GM_getValue('haran_last_sent', {}),
     };
+  }
+
+  function getBatch() {
+    const b = GM_getValue('haran_mobile_batch', null);
+    if (!b || !b.active || !Array.isArray(b.queue) || !b.queue.length) return null;
+    if (!b.startedAt || (Date.now() - b.startedAt) > BATCH_TTL_MS) {
+      GM_setValue('haran_mobile_batch', null);
+      return null;
+    }
+    return b;
+  }
+
+  function setBatch(val) {
+    GM_setValue('haran_mobile_batch', val);
   }
 
   function parseInviteInput(raw) {
@@ -89,16 +110,108 @@
       GM_setValue('haran_whitelist', wl);
       GM_setValue('haran_last_sent', {});
       alert(`✅ 연결 완료! 화이트리스트 ${wl.length}개 계정(${wl.join(', ')})만 자동 동기화됩니다.`);
-      attemptScrapeAndSync(true);
+      if (location.hostname === 'gemini.google.com') {
+        attemptSingleScrapeAndSync(true);
+      }
     } catch (err) {
       alert('❌ 연결 오류: ' + err.message);
     }
   }
 
+  function startBatchNavigation(emails, returnUrl) {
+    const cleanQueue = emails.map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@'));
+    if (!cleanQueue.length) {
+      alert('동기화할 화이트리스트 계정이 없습니다.');
+      return;
+    }
+    setBatch({
+      active: true,
+      queue: cleanQueue,
+      index: 0,
+      returnUrl: returnUrl || DEFAULT_PWA_URL,
+      startedAt: Date.now(),
+      results: [],
+    });
+    location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(cleanQueue[0])}`;
+  }
+
   if (typeof GM_registerMenuCommand === 'function') {
     GM_registerMenuCommand('⚙️ 하란 연결 설정 (PWA 링크 붙여넣기)', configureViaPrompt);
-    GM_registerMenuCommand('🔄 현재 페이지 즉시 동기화', () => attemptScrapeAndSync(true));
+    GM_registerMenuCommand('⚡ 4계정 원클릭 순회 갱신 시작', () => {
+      const cfg = getCfg();
+      if (!cfg.apiUrl || !cfg.key || !Array.isArray(cfg.whitelist) || !cfg.whitelist.length) {
+        alert('먼저 하란 PWA를 열거나 [⚙️ 하란 연결 설정]을 1회 진행해 주세요.');
+        return;
+      }
+      startBatchNavigation(cfg.whitelist, DEFAULT_PWA_URL);
+    });
+    if (location.hostname === 'gemini.google.com') {
+      GM_registerMenuCommand('🔄 현재 페이지 즉시 동기화', () => attemptSingleScrapeAndSync(true));
+    }
   }
+
+  /* ============================================================================
+   * A. 하란 업로더 PWA 페이지 브리지 (자동 설정 연동 + 원클릭 순회 시작)
+   * ============================================================================ */
+  if (location.hostname === PWA_HOST) {
+    document.documentElement.dataset.haranUserscript = SCRIPT_VERSION;
+
+    // Auto-import apiUrl & key from PWA's own localStorage so zero manual setup is needed in Firefox!
+    const syncConfigFromPwaStorage = () => {
+      try {
+        const apiUrl = (localStorage.getItem('haran_pwa_api_url_v1') || '').trim();
+        const profiles = JSON.parse(localStorage.getItem('haran_profiles_v2') || '[]');
+        const activeEmail = localStorage.getItem('haran_active_email_v2') || '';
+        const board = JSON.parse(localStorage.getItem('haran_gemini_quota_board_v2') || '[]');
+        const active = Array.isArray(profiles)
+          ? (profiles.find((p) => p && p.email === activeEmail) || profiles[0] || null)
+          : null;
+        if (apiUrl && active && active.key) {
+          GM_setValue('haran_api_url', apiUrl);
+          GM_setValue('haran_web_key', active.key);
+          const wl = Array.isArray(board) && board.length
+            ? board.map((a) => String(a.email || '').trim().toLowerCase()).filter(Boolean)
+            : profiles.map((p) => String(p.email || '').trim().toLowerCase()).filter(Boolean);
+          if (wl.length) GM_setValue('haran_whitelist', wl);
+        }
+      } catch (_) {}
+    };
+
+    syncConfigFromPwaStorage();
+
+    // Deliver last batch summary back to PWA UI if present
+    const lastSummary = GM_getValue('haran_last_batch_summary', null);
+    if (lastSummary && lastSummary.finishedAt && (Date.now() - lastSummary.finishedAt) < 60000) {
+      GM_setValue('haran_last_batch_summary', null);
+      window.dispatchEvent(new CustomEvent('haran-mobile-batch-done', { detail: lastSummary }));
+    }
+
+    // Listen for PWA's 1-click sweep button
+    window.addEventListener('haran-start-mobile-batch', (ev) => {
+      const detail = (ev && ev.detail) || {};
+      const apiUrl = String(detail.apiUrl || '').trim();
+      const key = String(detail.key || '').trim();
+      const emails = Array.isArray(detail.emails) ? detail.emails : [];
+      const returnUrl = String(detail.returnUrl || (location.origin + location.pathname));
+      if (apiUrl && key) {
+        GM_setValue('haran_api_url', apiUrl);
+        GM_setValue('haran_web_key', key);
+      }
+      if (emails.length) {
+        const wl = emails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean);
+        GM_setValue('haran_whitelist', wl);
+        startBatchNavigation(wl, returnUrl);
+      }
+    });
+
+    // Notify PWA immediately that userscript is active
+    window.dispatchEvent(new CustomEvent('haran-userscript-ready', { detail: { version: SCRIPT_VERSION } }));
+    return;
+  }
+
+  /* ============================================================================
+   * B. gemini.google.com/usage 파서 · 이메일 검증 · 단일/순회 자동 동기화
+   * ============================================================================ */
 
   function detectRealLoggedInEmail() {
     const selectors = [
@@ -286,42 +399,101 @@
     setTimeout(() => el.remove(), 2600);
   }
 
+  function showBatchBanner(text, returnUrl) {
+    let el = document.getElementById('haran-batch-banner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'haran-batch-banner';
+      Object.assign(el.style, {
+        position: 'fixed',
+        bottom: '16px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: '2147483647',
+        background: '#0f172a',
+        color: '#e0f2fe',
+        border: '1.5px solid #38bdf8',
+        borderRadius: '14px',
+        padding: '10px 14px',
+        fontSize: '12px',
+        fontWeight: '700',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        boxShadow: '0 10px 28px rgba(0,0,0,0.5)',
+        maxWidth: '92vw',
+      });
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = text;
+    const cancelBtn = document.createElement('button');
+    cancelBtn.textContent = '중단';
+    Object.assign(cancelBtn.style, {
+      background: '#3b1d24',
+      color: '#fecaca',
+      border: '1px solid #ef4444',
+      borderRadius: '8px',
+      padding: '4px 8px',
+      fontSize: '11px',
+      fontWeight: '700',
+      cursor: 'pointer',
+      flexShrink: '0',
+    });
+    cancelBtn.onclick = () => {
+      setBatch(null);
+      location.href = returnUrl || DEFAULT_PWA_URL;
+    };
+    el.appendChild(span);
+    el.appendChild(cancelBtn);
+  }
+
+  async function pushQuotaToServer(cfg, email, usage, force) {
+    if (Array.isArray(cfg.whitelist) && cfg.whitelist.length > 0 && !cfg.whitelist.includes(email)) {
+      return { ok: true, ignored: true };
+    }
+    const sig = JSON.stringify([usage.plan, usage.current_pct, usage.current_reset_text, usage.weekly_pct, usage.weekly_reset_text]);
+    const prev = cfg.lastSent && cfg.lastSent[email];
+    const now = Date.now();
+    if (!force && prev && prev.sig === sig && (now - prev.ts) < DEDUPE_MS) {
+      return { ok: true, deduped: true };
+    }
+    const res = await postGas(cfg.apiUrl, {
+      action: 'pwa_update_quota',
+      key: cfg.key,
+      email: email,
+      source: 'mobile_userscript',
+      ...usage,
+    });
+    if (res && res.ok && !res.ignored) {
+      const nextSent = { ...(cfg.lastSent || {}), [email]: { sig, ts: now } };
+      GM_setValue('haran_last_sent', nextSent);
+      return { ok: true, synced: true };
+    }
+    return { ok: false, ignored: !!(res && res.ignored) };
+  }
+
   let runningSync = false;
 
-  async function attemptScrapeAndSync(force) {
+  async function attemptSingleScrapeAndSync(force) {
     if (runningSync) return true;
     const cfg = getCfg();
-    if (!cfg.apiUrl || !cfg.key) return true; // not configured yet; stay silent
+    if (!cfg.apiUrl || !cfg.key) return true;
 
     const usage = parseUsagePage();
     if (!usage) return false;
     const email = detectRealLoggedInEmail();
     if (!email) return false;
 
-    // Strict client-side whitelist guard (never touch unrelated 5th accounts)
     if (Array.isArray(cfg.whitelist) && cfg.whitelist.length > 0 && !cfg.whitelist.includes(email)) {
-      return true;
-    }
-
-    const sig = JSON.stringify([usage.plan, usage.current_pct, usage.current_reset_text, usage.weekly_pct, usage.weekly_reset_text]);
-    const prev = cfg.lastSent && cfg.lastSent[email];
-    const now = Date.now();
-    if (!force && prev && prev.sig === sig && (now - prev.ts) < DEDUPE_MS) {
       return true;
     }
 
     runningSync = true;
     try {
-      const res = await postGas(cfg.apiUrl, {
-        action: 'pwa_update_quota',
-        key: cfg.key,
-        email: email,
-        source: 'mobile_userscript',
-        ...usage,
-      });
-      if (res && res.ok && !res.ignored) {
-        const nextSent = { ...(cfg.lastSent || {}), [email]: { sig, ts: now } };
-        GM_setValue('haran_last_sent', nextSent);
+      const res = await pushQuotaToServer(cfg, email, usage, force);
+      if (res && res.synced) {
         showMiniToast(`✓ 하란 동기화 (${email.split('@')[0]} · 현재 ${usage.current_pct ?? '-'}% / 주간 ${usage.weekly_pct ?? '-'}%)`);
       }
     } catch (_) {
@@ -331,15 +503,93 @@
     return true;
   }
 
-  function startWatcher() {
+  function advanceBatch(batch, stepResult) {
+    const results = Array.isArray(batch.results) ? batch.results.slice() : [];
+    results.push(stepResult);
+    const nextIdx = batch.index + 1;
+    if (nextIdx < batch.queue.length) {
+      const nextBatch = { ...batch, index: nextIdx, results, startedAt: Date.now() };
+      setBatch(nextBatch);
+      showBatchBanner(`⚡ 하란 순회 갱신 (${nextIdx}/${batch.queue.length}) · 다음 계정 이동 중...`, batch.returnUrl);
+      setTimeout(() => {
+        location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(batch.queue[nextIdx])}`;
+      }, 350);
+    } else {
+      setBatch(null);
+      GM_setValue('haran_last_batch_summary', {
+        finishedAt: Date.now(),
+        results,
+      });
+      showBatchBanner(`✅ 전체 ${batch.queue.length}개 계정 확인 완료! PWA로 복귀합니다...`, batch.returnUrl);
+      const back = batch.returnUrl || DEFAULT_PWA_URL;
+      const sep = back.includes('#') ? '' : '#quota_synced=1';
+      setTimeout(() => {
+        location.href = back + sep;
+      }, 450);
+    }
+  }
+
+  function runBatchStep(batch) {
+    const cfg = getCfg();
+    const expectedEmail = batch.queue[batch.index];
+    const stepNo = batch.index + 1;
+    const total = batch.queue.length;
+    showBatchBanner(`⚡ 하란 순회 갱신 (${stepNo}/${total}) · ${expectedEmail.split('@')[0]} 읽는 중...`, batch.returnUrl);
+
+    const startTs = Date.now();
+    let handled = false;
+    const timer = setInterval(async () => {
+      if (handled) return;
+      const usage = parseUsagePage();
+      const actualEmail = detectRealLoggedInEmail();
+
+      if (usage && actualEmail) {
+        handled = true;
+        clearInterval(timer);
+        try {
+          if (actualEmail === expectedEmail) {
+            await pushQuotaToServer(cfg, expectedEmail, usage, true);
+            advanceBatch(batch, {
+              email: expectedEmail,
+              status: 'synced',
+              detail: `현재 ${usage.current_pct ?? '-'}% · 주간 ${usage.weekly_pct ?? '-'}%`,
+            });
+          } else {
+            // Redirected to another account -> never overwrite expectedEmail!
+            if (Array.isArray(cfg.whitelist) && cfg.whitelist.includes(actualEmail)) {
+              await pushQuotaToServer(cfg, actualEmail, usage, false);
+            }
+            advanceBatch(batch, {
+              email: expectedEmail,
+              status: 'not_signed_in',
+              detail: `Firefox 미로그인 (${actualEmail.split('@')[0]}로 열림 · 보호됨)`,
+            });
+          }
+        } catch (err) {
+          advanceBatch(batch, { email: expectedEmail, status: 'error', detail: err.message || '전송 오류' });
+        }
+        return;
+      }
+
+      if (Date.now() - startTs > MAX_WAIT_MS) {
+        handled = true;
+        clearInterval(timer);
+        advanceBatch(batch, { email: expectedEmail, status: 'timeout', detail: '응답 시간 초과' });
+      }
+    }, POLL_MS);
+  }
+
+  // Entry point on gemini.google.com/usage
+  const activeBatch = getBatch();
+  if (activeBatch) {
+    runBatchStep(activeBatch);
+  } else {
     const startTs = Date.now();
     const timer = setInterval(async () => {
-      const done = await attemptScrapeAndSync(false);
+      const done = await attemptSingleScrapeAndSync(false);
       if (done || Date.now() - startTs > MAX_WAIT_MS) {
         clearInterval(timer);
       }
     }, POLL_MS);
   }
-
-  startWatcher();
 })();
