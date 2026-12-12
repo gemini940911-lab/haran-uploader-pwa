@@ -258,15 +258,16 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       border: 0;
       border-radius: 9px;
-      padding: 9px 10px;
+      padding: 9px 6px;
       background: transparent;
       color: var(--muted);
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .tab-btn.active {
       background: #1e293b;
@@ -274,12 +275,14 @@
       box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
     }
     .tab-badge {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 2px 6px;
       border-radius: 999px;
       background: rgba(34, 197, 94, 0.16);
       color: #86efac;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .tab-badge.all-wait {
       background: rgba(239, 68, 68, 0.18);
@@ -570,8 +573,8 @@
     <div id="panelQuota" class="hidden">
       <div class="card">
         <div class="section-title">
-          <span>⏱️ Gemini 다계정 한도 상태판 (로컬 수동 타이머)</span>
-          <button class="link-btn" onclick="toggleQuotaForm()">+ 계정 추가</button>
+          <span>⏱️ Gemini 다계정 한도 상태판</span>
+          <button class="link-btn" style="white-space:nowrap;" onclick="toggleQuotaForm()">+ 계정 추가</button>
         </div>
 
         <div class="quota-summary">
@@ -602,15 +605,15 @@
               <input type="text" id="qNameInput" placeholder="예: 본계 (Pro)">
             </div>
             <div>
-              <label for="qIndexInput">구글 로그인 번호 (/u/N · 선택)</label>
-              <input type="number" id="qIndexInput" min="0" max="20" placeholder="0, 1, 2...">
+              <label for="qIndexInput">구글 로그인 번호 (/u/N · 비우면 이메일 자동매칭)</label>
+              <input type="number" id="qIndexInput" min="0" max="20" placeholder="비워두기 권장">
             </div>
             <div>
               <label for="qHoursInput">기본 리셋 주기 (시간)</label>
               <input type="number" id="qHoursInput" min="1" max="168" step="0.5" value="5">
             </div>
             <div class="full">
-              <label for="qNoteInput">메모 / 이메일 (선택)</label>
+              <label for="qNoteInput">구글 이메일 (정확한 계정 /usage 연결용)</label>
               <input type="text" id="qNoteInput" placeholder="예: gemini940911@gmail.com">
             </div>
           </div>
@@ -787,14 +790,14 @@
         document.getElementById('quotaFormTitle').textContent = `계정 편집: ${editAccount.name}`;
         document.getElementById('qEditId').value = editAccount.id;
         document.getElementById('qNameInput').value = editAccount.name || '';
-        document.getElementById('qIndexInput').value = (editAccount.uIndex === 0 || editAccount.uIndex) ? String(editAccount.uIndex) : '';
+        document.getElementById('qIndexInput').value = (editAccount.manualIndex && (editAccount.uIndex === 0 || editAccount.uIndex)) ? String(editAccount.uIndex) : '';
         document.getElementById('qHoursInput').value = String(editAccount.defaultHours || 5);
         document.getElementById('qNoteInput').value = editAccount.note || '';
       } else {
         document.getElementById('quotaFormTitle').textContent = '새 Gemini 계정 등록';
         document.getElementById('qEditId').value = '';
         document.getElementById('qNameInput').value = '';
-        document.getElementById('qIndexInput').value = String(quotaAccounts.length);
+        document.getElementById('qIndexInput').value = '';
         document.getElementById('qHoursInput').value = '5';
         document.getElementById('qNoteInput').value = '';
       }
@@ -811,7 +814,8 @@
         toast('계정 별칭을 입력해 주세요.');
         return;
       }
-      const uIndex = idxRaw === '' ? null : Math.max(0, Math.min(20, parseInt(idxRaw, 10) || 0));
+      const manualIndex = idxRaw !== '';
+      const uIndex = manualIndex ? Math.max(0, Math.min(20, parseInt(idxRaw, 10) || 0)) : null;
       const defaultHours = (!isNaN(hoursRaw) && hoursRaw >= 0.5 && hoursRaw <= 168) ? hoursRaw : 5;
 
       if (id) {
@@ -819,6 +823,7 @@
         if (target) {
           target.name = name;
           target.uIndex = uIndex;
+          target.manualIndex = manualIndex;
           target.defaultHours = defaultHours;
           target.note = note;
         }
@@ -828,6 +833,7 @@
           id: 'qa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name,
           uIndex,
+          manualIndex,
           defaultHours,
           note,
           status: 'ready',
@@ -956,7 +962,8 @@
         quotaAccounts.push({
           id: 'qa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name: p.name,
-          uIndex: quotaAccounts.length,
+          uIndex: null,
+          manualIndex: false,
           defaultHours: 5,
           note: p.email,
           status: 'ready',
@@ -1085,13 +1092,25 @@
         const isWarn = acc.status === 'warn';
         const stateCls = isLim ? 'limited' : (isWarn ? 'warn' : 'ready');
         const pillTxt = isLim ? '🔴 한도 대기' : (isWarn ? `🟡 ${escapeHtml(acc.usageNote || '주의')}` : '🟢 사용 가능');
-        const idxBadge = (acc.uIndex === 0 || Number.isInteger(acc.uIndex)) ? `<span class="q-idx">/u/${acc.uIndex}</span>` : '';
-        const usageUrl = (acc.uIndex === 0 || Number.isInteger(acc.uIndex))
-          ? `https://gemini.google.com/u/${acc.uIndex}/usage`
-          : 'https://gemini.google.com/usage';
-        const chatUrl = (acc.uIndex === 0 || Number.isInteger(acc.uIndex))
-          ? `https://gemini.google.com/u/${acc.uIndex}/app`
-          : 'https://gemini.google.com/app';
+        const emailMatch = String(acc.note || '').match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+        const emailVal = emailMatch ? emailMatch[0] : '';
+        const useManualIdx = acc.manualIndex && (acc.uIndex === 0 || Number.isInteger(acc.uIndex));
+        let usageUrl = 'https://gemini.google.com/usage';
+        let chatUrl = 'https://gemini.google.com/app';
+        let idxBadge = '';
+        if (useManualIdx) {
+          usageUrl = `https://gemini.google.com/u/${acc.uIndex}/usage`;
+          chatUrl = `https://gemini.google.com/u/${acc.uIndex}/app`;
+          idxBadge = `<span class="q-idx">/u/${acc.uIndex}</span>`;
+        } else if (emailVal) {
+          usageUrl = `https://gemini.google.com/usage?authuser=${encodeURIComponent(emailVal)}`;
+          chatUrl = `https://gemini.google.com/app?authuser=${encodeURIComponent(emailVal)}`;
+          idxBadge = `<span class="q-idx">이메일 매칭</span>`;
+        } else if (acc.uIndex === 0 || Number.isInteger(acc.uIndex)) {
+          usageUrl = `https://gemini.google.com/u/${acc.uIndex}/usage`;
+          chatUrl = `https://gemini.google.com/u/${acc.uIndex}/app`;
+          idxBadge = `<span class="q-idx">/u/${acc.uIndex}</span>`;
+        }
         const hrs = acc.defaultHours || 5;
 
         let timerHtml = '';
