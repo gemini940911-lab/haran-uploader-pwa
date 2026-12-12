@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         하란 Gemini 사용량 자동 동기화 (이메일 화이트리스트 + 원클릭 순회)
 // @namespace    https://gemini940911-lab.github.io/haran-uploader-pwa/
-// @version      1.2.0
+// @version      1.3.0
 // @description  Firefox Android / PC Tampermonkey에서 gemini.google.com/usage를 열거나 PWA 원클릭 버튼으로 등록된 4개 계정의 현재 사용량·주간 한도를 안전하게 자동 순회 동기화합니다.
 // @match        https://gemini.google.com/*
 // @match        https://gemini940911-lab.github.io/haran-uploader-pwa/*
@@ -10,6 +10,8 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM.getValue
+// @grant        GM.setValue
 // @grant        GM_registerMenuCommand
 // @grant        unsafeWindow
 // @connect      script.google.com
@@ -20,7 +22,7 @@
 (() => {
   'use strict';
 
-  const SCRIPT_VERSION = '1.2.0';
+  const SCRIPT_VERSION = '1.3.0';
   const EMAIL_RE = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
   const MAX_WAIT_MS = 10000;
   const POLL_MS = 500;
@@ -30,27 +32,42 @@
   const PWA_HOST = 'gemini940911-lab.github.io';
   const DEFAULT_PWA_URL = 'https://gemini940911-lab.github.io/haran-uploader-pwa/';
 
-  function getCfg() {
+  async function storeGet(key, defVal) {
+    if (typeof GM !== 'undefined' && typeof GM.getValue === 'function') {
+      return await GM.getValue(key, defVal);
+    }
+    return GM_getValue(key, defVal);
+  }
+
+  async function storeSet(key, val) {
+    if (typeof GM !== 'undefined' && typeof GM.setValue === 'function') {
+      await GM.setValue(key, val);
+      return;
+    }
+    GM_setValue(key, val);
+  }
+
+  async function getCfg() {
     return {
-      apiUrl: String(GM_getValue('haran_api_url', '') || '').trim(),
-      key: String(GM_getValue('haran_web_key', '') || '').trim(),
-      whitelist: GM_getValue('haran_whitelist', []),
-      lastSent: GM_getValue('haran_last_sent', {}),
+      apiUrl: String((await storeGet('haran_api_url', '')) || '').trim(),
+      key: String((await storeGet('haran_web_key', '')) || '').trim(),
+      whitelist: (await storeGet('haran_whitelist', [])) || [],
+      lastSent: (await storeGet('haran_last_sent', {})) || {},
     };
   }
 
-  function getBatch() {
-    const b = GM_getValue('haran_mobile_batch', null);
+  async function getBatch() {
+    const b = await storeGet('haran_mobile_batch', null);
     if (!b || !b.active || !Array.isArray(b.queue) || !b.queue.length) return null;
     if (!b.startedAt || (Date.now() - b.startedAt) > BATCH_TTL_MS) {
-      GM_setValue('haran_mobile_batch', null);
+      await storeSet('haran_mobile_batch', null);
       return null;
     }
     return b;
   }
 
-  function setBatch(val) {
-    GM_setValue('haran_mobile_batch', val);
+  async function setBatch(val) {
+    await storeSet('haran_mobile_batch', val);
   }
 
   function parseInviteInput(raw) {
@@ -91,7 +108,7 @@
   }
 
   async function configureViaPrompt() {
-    const cfg = getCfg();
+    const cfg = await getCfg();
     const raw = window.prompt(
       '하란 업로더 PWA의 [🔗 확장·스크립트 연결링크 복사] 주소를 그대로 붙여넣어 주세요:\n(?api=...&k=hk_... 포함)',
       cfg.apiUrl && cfg.key ? `?api=${encodeURIComponent(cfg.apiUrl)}&k=${encodeURIComponent(cfg.key)}` : ''
@@ -109,10 +126,10 @@
         return;
       }
       const wl = res.accounts.map((a) => String(a.email || '').trim().toLowerCase()).filter(Boolean);
-      GM_setValue('haran_api_url', parsed.apiUrl);
-      GM_setValue('haran_web_key', parsed.key);
-      GM_setValue('haran_whitelist', wl);
-      GM_setValue('haran_last_sent', {});
+      await storeSet('haran_api_url', parsed.apiUrl);
+      await storeSet('haran_web_key', parsed.key);
+      await storeSet('haran_whitelist', wl);
+      await storeSet('haran_last_sent', {});
       alert(`✅ 연결 완료! 화이트리스트 ${wl.length}개 계정(${wl.join(', ')})만 자동 동기화됩니다.`);
       if (isUsagePath()) attemptSingleScrapeAndSync(true);
     } catch (err) {
@@ -120,13 +137,13 @@
     }
   }
 
-  function startBatchNavigation(emails, returnUrl) {
+  async function startBatchNavigation(emails, returnUrl) {
     const cleanQueue = emails.map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@'));
     if (!cleanQueue.length) {
       alert('동기화할 화이트리스트 계정이 없습니다.');
       return;
     }
-    setBatch({
+    await setBatch({
       active: true,
       queue: cleanQueue,
       index: 0,
@@ -134,7 +151,9 @@
       startedAt: Date.now(),
       results: [],
     });
-    location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(cleanQueue[0])}`;
+    setTimeout(() => {
+      location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(cleanQueue[0])}`;
+    }, 150);
   }
 
   function isUsagePath() {
@@ -142,17 +161,17 @@
   }
 
   if (typeof GM_registerMenuCommand === 'function') {
-    GM_registerMenuCommand('⚙️ 하란 연결 설정 (PWA 링크 붙여넣기)', configureViaPrompt);
-    GM_registerMenuCommand('⚡ 4계정 원클릭 순회 갱신 시작', () => {
-      const cfg = getCfg();
+    GM_registerMenuCommand('⚙️ 하란 연결 설정 (PWA 링크 붙여넣기)', () => { configureViaPrompt(); });
+    GM_registerMenuCommand('⚡ 4계정 원클릭 순회 갱신 시작', async () => {
+      const cfg = await getCfg();
       if (!cfg.apiUrl || !cfg.key || !Array.isArray(cfg.whitelist) || !cfg.whitelist.length) {
         alert('먼저 하란 PWA를 열거나 [⚙️ 하란 연결 설정]을 1회 진행해 주세요.');
         return;
       }
-      startBatchNavigation(cfg.whitelist, DEFAULT_PWA_URL);
+      await startBatchNavigation(cfg.whitelist, DEFAULT_PWA_URL);
     });
     if (location.hostname === 'gemini.google.com') {
-      GM_registerMenuCommand('🔄 현재 페이지 즉시 동기화', () => attemptSingleScrapeAndSync(true));
+      GM_registerMenuCommand('🔄 현재 페이지 즉시 동기화', () => { attemptSingleScrapeAndSync(true); });
     }
   }
 
@@ -162,7 +181,7 @@
   if (location.hostname === PWA_HOST) {
     document.documentElement.setAttribute('data-haran-userscript', SCRIPT_VERSION);
 
-    const syncConfigFromPwaStorage = () => {
+    (async () => {
       try {
         const apiUrl = (localStorage.getItem('haran_pwa_api_url_v1') || '').trim();
         const profiles = JSON.parse(localStorage.getItem('haran_profiles_v2') || '[]');
@@ -172,28 +191,25 @@
           ? (profiles.find((p) => p && p.email === activeEmail) || profiles[0] || null)
           : null;
         if (apiUrl && active && active.key) {
-          GM_setValue('haran_api_url', apiUrl);
-          GM_setValue('haran_web_key', active.key);
+          await storeSet('haran_api_url', apiUrl);
+          await storeSet('haran_web_key', active.key);
           const wl = Array.isArray(board) && board.length
             ? board.map((a) => String(a.email || '').trim().toLowerCase()).filter(Boolean)
             : profiles.map((p) => String(p.email || '').trim().toLowerCase()).filter(Boolean);
-          if (wl.length) GM_setValue('haran_whitelist', wl);
+          if (wl.length) await storeSet('haran_whitelist', wl);
         }
       } catch (_) {}
-    };
 
-    syncConfigFromPwaStorage();
+      const lastSummary = await storeGet('haran_last_batch_summary', null);
+      if (lastSummary && lastSummary.finishedAt && (Date.now() - lastSummary.finishedAt) < 90000) {
+        await storeSet('haran_last_batch_summary', null);
+        setTimeout(() => {
+          window.postMessage(JSON.stringify({ type: 'HARAN_MOBILE_BATCH_DONE', summary: lastSummary }), location.origin);
+        }, 250);
+      }
+    })();
 
-    // Deliver last batch summary back to PWA UI via JSON postMessage (Firefox Xray-safe)
-    const lastSummary = GM_getValue('haran_last_batch_summary', null);
-    if (lastSummary && lastSummary.finishedAt && (Date.now() - lastSummary.finishedAt) < 90000) {
-      GM_setValue('haran_last_batch_summary', null);
-      setTimeout(() => {
-        window.postMessage(JSON.stringify({ type: 'HARAN_MOBILE_BATCH_DONE', summary: lastSummary }), location.origin);
-      }, 250);
-    }
-
-    window.addEventListener('message', (ev) => {
+    window.addEventListener('message', async (ev) => {
       if (ev.origin !== location.origin) return;
       let msg = null;
       try {
@@ -214,13 +230,13 @@
         const emails = Array.isArray(msg.emails) ? msg.emails : [];
         const returnUrl = String(msg.returnUrl || (location.origin + location.pathname));
         if (apiUrl && key) {
-          GM_setValue('haran_api_url', apiUrl);
-          GM_setValue('haran_web_key', key);
+          await storeSet('haran_api_url', apiUrl);
+          await storeSet('haran_web_key', key);
         }
         if (emails.length) {
           const wl = emails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean);
-          GM_setValue('haran_whitelist', wl);
-          startBatchNavigation(wl, returnUrl);
+          await storeSet('haran_whitelist', wl);
+          await startBatchNavigation(wl, returnUrl);
         }
       }
     });
@@ -253,7 +269,7 @@
       }
     } catch (_) {}
 
-    // 2) DOM account avatar / aria-label (desktop & some mobile views)
+    // 2) DOM account avatar / aria-label
     const selectors = [
       'a[aria-label*="Google"][aria-label*="@"]',
       'button[aria-label*="Google"][aria-label*="@"]',
@@ -275,7 +291,7 @@
       }
     }
 
-    // 3) Embedded script text scan (handles both plain @ and escaped \u0040 / \x40)
+    // 3) Embedded script text scan (handles plain @ and escaped \u0040 / \x40)
     try {
       const scripts = document.scripts || [];
       for (let i = 0; i < scripts.length; i++) {
@@ -418,37 +434,12 @@
   }
 
   function showMiniToast(text) {
-    const old = document.getElementById('haran-us-toast');
-    if (old) old.remove();
-    const el = document.createElement('div');
-    el.id = 'haran-us-toast';
-    el.textContent = text;
-    Object.assign(el.style, {
-      position: 'fixed',
-      bottom: '16px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      zIndex: '2147483647',
-      background: '#0f172a',
-      color: '#e0f2fe',
-      border: '1px solid #38bdf8',
-      borderRadius: '999px',
-      padding: '8px 14px',
-      fontSize: '12px',
-      fontWeight: '700',
-      whiteSpace: 'nowrap',
-      boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-      pointerEvents: 'none',
-    });
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 2600);
-  }
-
-  function showBatchBanner(text, returnUrl) {
-    let el = document.getElementById('haran-batch-banner');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'haran-batch-banner';
+    try {
+      const old = document.getElementById('haran-us-toast');
+      if (old) old.remove();
+      const el = document.createElement('div');
+      el.id = 'haran-us-toast';
+      el.textContent = text;
       Object.assign(el.style, {
         position: 'fixed',
         bottom: '16px',
@@ -457,41 +448,74 @@
         zIndex: '2147483647',
         background: '#0f172a',
         color: '#e0f2fe',
-        border: '1.5px solid #38bdf8',
-        borderRadius: '14px',
-        padding: '10px 14px',
+        border: '1px solid #38bdf8',
+        borderRadius: '999px',
+        padding: '8px 14px',
         fontSize: '12px',
         fontWeight: '700',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        boxShadow: '0 10px 28px rgba(0,0,0,0.5)',
-        maxWidth: '92vw',
+        whiteSpace: 'nowrap',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+        pointerEvents: 'none',
       });
       document.body.appendChild(el);
-    }
-    el.innerHTML = '';
-    const span = document.createElement('span');
-    span.textContent = text;
-    const cancelBtn = document.createElement('button');
-    cancelBtn.textContent = '중단';
-    Object.assign(cancelBtn.style, {
-      background: '#3b1d24',
-      color: '#fecaca',
-      border: '1px solid #ef4444',
-      borderRadius: '8px',
-      padding: '4px 8px',
-      fontSize: '11px',
-      fontWeight: '700',
-      cursor: 'pointer',
-      flexShrink: '0',
-    });
-    cancelBtn.onclick = () => {
-      setBatch(null);
-      location.href = returnUrl || DEFAULT_PWA_URL;
-    };
-    el.appendChild(span);
-    el.appendChild(cancelBtn);
+      setTimeout(() => { try { el.remove(); } catch (_) {} }, 2600);
+    } catch (_) {}
+  }
+
+  // 100% Trusted-Types CSP safe (NEVER uses innerHTML!)
+  function showBatchBanner(text, returnUrl) {
+    try {
+      if (!document.body) return;
+      let el = document.getElementById('haran-batch-banner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'haran-batch-banner';
+        Object.assign(el.style, {
+          position: 'fixed',
+          bottom: '16px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: '2147483647',
+          background: '#0f172a',
+          color: '#e0f2fe',
+          border: '1.5px solid #38bdf8',
+          borderRadius: '14px',
+          padding: '10px 14px',
+          fontSize: '12px',
+          fontWeight: '700',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          boxShadow: '0 10px 28px rgba(0,0,0,0.5)',
+          maxWidth: '92vw',
+        });
+        document.body.appendChild(el);
+      }
+      while (el.firstChild) {
+        el.removeChild(el.firstChild);
+      }
+      const span = document.createElement('span');
+      span.textContent = text;
+      const cancelBtn = document.createElement('button');
+      cancelBtn.textContent = '중단';
+      Object.assign(cancelBtn.style, {
+        background: '#3b1d24',
+        color: '#fecaca',
+        border: '1px solid #ef4444',
+        borderRadius: '8px',
+        padding: '4px 8px',
+        fontSize: '11px',
+        fontWeight: '700',
+        cursor: 'pointer',
+        flexShrink: '0',
+      });
+      cancelBtn.onclick = async () => {
+        await setBatch(null);
+        location.href = returnUrl || DEFAULT_PWA_URL;
+      };
+      el.appendChild(span);
+      el.appendChild(cancelBtn);
+    } catch (_) {}
   }
 
   async function pushQuotaToServer(cfg, email, usage, force) {
@@ -513,7 +537,7 @@
     });
     if (res && res.ok && !res.ignored) {
       const nextSent = { ...(cfg.lastSent || {}), [email]: { sig, ts: now } };
-      GM_setValue('haran_last_sent', nextSent);
+      await storeSet('haran_last_sent', nextSent);
       return { ok: true, synced: true };
     }
     return { ok: false, ignored: !!(res && res.ignored), error: (res && res.error) || '저장 실패' };
@@ -523,7 +547,7 @@
 
   async function attemptSingleScrapeAndSync(force) {
     if (!isUsagePath() || runningSync) return true;
-    const cfg = getCfg();
+    const cfg = await getCfg();
     if (!cfg.apiUrl || !cfg.key) return true;
 
     const usage = parseUsagePage();
@@ -548,20 +572,20 @@
     return true;
   }
 
-  function advanceBatch(batch, stepResult) {
+  async function advanceBatch(batch, stepResult) {
     const results = Array.isArray(batch.results) ? batch.results.slice() : [];
     results.push(stepResult);
     const nextIdx = batch.index + 1;
     if (nextIdx < batch.queue.length) {
       const nextBatch = { ...batch, index: nextIdx, results, startedAt: Date.now() };
-      setBatch(nextBatch);
+      await setBatch(nextBatch);
       showBatchBanner(`⚡ 하란 순회 (${nextIdx}/${batch.queue.length}) · 다음 계정 이동 중...`, batch.returnUrl);
       setTimeout(() => {
         location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(batch.queue[nextIdx])}`;
-      }, 300);
+      }, 250);
     } else {
-      setBatch(null);
-      GM_setValue('haran_last_batch_summary', {
+      await setBatch(null);
+      await storeSet('haran_last_batch_summary', {
         finishedAt: Date.now(),
         results,
       });
@@ -570,12 +594,12 @@
       const sep = back.includes('#') ? '' : '#quota_synced=1';
       setTimeout(() => {
         location.href = back + sep;
-      }, 350);
+      }, 300);
     }
   }
 
-  function runBatchStep(batch) {
-    const cfg = getCfg();
+  async function runBatchStep(batch) {
+    const cfg = await getCfg();
     const expectedEmail = batch.queue[batch.index];
     const stepNo = batch.index + 1;
     const total = batch.queue.length;
@@ -589,7 +613,7 @@
       const actualEmail = detectRealLoggedInEmail();
 
       if (usage && !actualEmail) {
-        showBatchBanner(`⚡ 하란 순회 (${stepNo}/${total}) · 숫자 인식됨, 로그인 계정 확인 중...`, batch.returnUrl);
+        showBatchBanner(`⚡ 하란 순회 (${stepNo}/${total}) · 숫자 인식됨, 계정 확인 중...`, batch.returnUrl);
       }
 
       if (usage && actualEmail) {
@@ -600,26 +624,26 @@
           if (actualEmail === expectedEmail) {
             const r = await pushQuotaToServer(cfg, expectedEmail, usage, true);
             if (r.ok) {
-              advanceBatch(batch, {
+              await advanceBatch(batch, {
                 email: expectedEmail,
                 status: 'synced',
                 detail: `현재 ${usage.current_pct ?? '-'}% · 주간 ${usage.weekly_pct ?? '-'}%`,
               });
             } else {
-              advanceBatch(batch, { email: expectedEmail, status: 'error', detail: r.error || '서버 저장 실패' });
+              await advanceBatch(batch, { email: expectedEmail, status: 'error', detail: r.error || '서버 저장 실패' });
             }
           } else {
             if (Array.isArray(cfg.whitelist) && cfg.whitelist.includes(actualEmail)) {
               await pushQuotaToServer(cfg, actualEmail, usage, false);
             }
-            advanceBatch(batch, {
+            await advanceBatch(batch, {
               email: expectedEmail,
               status: 'not_signed_in',
               detail: `미로그인 (${actualEmail.split('@')[0]}로 열림 · 보호됨)`,
             });
           }
         } catch (err) {
-          advanceBatch(batch, { email: expectedEmail, status: 'error', detail: err.message || '전송 오류' });
+          await advanceBatch(batch, { email: expectedEmail, status: 'error', detail: err.message || '전송 오류' });
         }
         return;
       }
@@ -628,16 +652,21 @@
         handled = true;
         clearInterval(timer);
         const reason = !usage ? '사용량 화면 미표시' : '로그인 이메일 미감지';
-        advanceBatch(batch, { email: expectedEmail, status: 'timeout', detail: `시간 초과 (${reason})` });
+        await advanceBatch(batch, { email: expectedEmail, status: 'timeout', detail: `시간 초과 (${reason})` });
       }
     }, POLL_MS);
   }
 
-  function startOnGemini() {
+  let startedUsageHref = '';
+
+  async function startOnGemini() {
     if (!isUsagePath()) return;
-    const activeBatch = getBatch();
+    if (startedUsageHref === location.href) return;
+    startedUsageHref = location.href;
+
+    const activeBatch = await getBatch();
     if (activeBatch) {
-      runBatchStep(activeBatch);
+      await runBatchStep(activeBatch);
       return;
     }
     const startTs = Date.now();
@@ -648,6 +677,13 @@
       }
     }, POLL_MS);
   }
+
+  // Watch SPA navigation into /usage as well as initial load
+  setInterval(() => {
+    if (isUsagePath() && startedUsageHref !== location.href) {
+      startOnGemini();
+    }
+  }, 800);
 
   startOnGemini();
 })();
