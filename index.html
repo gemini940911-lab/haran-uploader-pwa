@@ -289,7 +289,7 @@
       color: #fca5a5;
     }
 
-    /* Gemini Multi-Account Quota Board */
+    /* Gemini Multi-Account Live Synced Quota Board */
     .quota-summary {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -304,7 +304,7 @@
       text-align: center;
     }
     .q-stat .num {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 800;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
@@ -313,6 +313,16 @@
       color: var(--muted);
       margin-top: 2px;
     }
+    .q-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      line-height: 1.48;
+      margin-bottom: 10px;
+    }
     .q-card {
       background: var(--card2);
       border: 1px solid var(--border);
@@ -320,9 +330,10 @@
       padding: 12px;
       margin-bottom: 10px;
     }
-    .q-card.ready { border-color: rgba(34, 197, 94, 0.42); }
+    .q-card.ready { border-color: rgba(34, 197, 94, 0.38); }
     .q-card.warn { border-color: rgba(245, 158, 11, 0.52); }
-    .q-card.limited { border-color: rgba(239, 68, 68, 0.55); }
+    .q-card.limited { border-color: rgba(239, 68, 68, 0.58); }
+    .q-card.unsynced { border-color: rgba(148, 163, 184, 0.25); }
     .q-top {
       display: flex;
       justify-content: space-between;
@@ -330,70 +341,90 @@
       gap: 8px;
     }
     .q-name {
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       font-weight: 700;
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
-    .q-idx {
-      font-size: 0.72rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: var(--muted);
-      background: rgba(148, 163, 184, 0.14);
+    .q-plan {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       padding: 1px 6px;
       border-radius: 6px;
     }
     .q-note {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--muted);
       margin-top: 2px;
+      word-break: break-all;
     }
     .q-pill {
       flex-shrink: 0;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
+      white-space: nowrap;
     }
     .q-pill.ready { background: rgba(34, 197, 94, 0.16); color: #86efac; }
     .q-pill.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
     .q-pill.limited { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .q-timer-row {
-      margin-top: 9px;
-      padding: 8px 10px;
+    .q-pill.unsynced { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+    .q-meters {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .q-meter {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
       border-radius: 9px;
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.28);
+      padding: 8px 10px;
+    }
+    .q-meter-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: baseline;
       gap: 8px;
-      flex-wrap: wrap;
+      font-size: 0.8rem;
     }
-    .q-countdown {
-      font-size: 1.08rem;
+    .q-meter-lbl { font-weight: 700; color: #e2e8f0; }
+    .q-meter-pct {
       font-weight: 800;
-      color: #fecaca;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    .q-reset-at {
-      font-size: 0.78rem;
-      color: #fca5a5;
+      font-size: 0.84rem;
     }
     .q-bar {
       width: 100%;
-      height: 5px;
+      height: 6px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.09);
       overflow: hidden;
-      margin-top: 7px;
+      margin-top: 6px;
     }
     .q-bar > div {
       height: 100%;
-      background: linear-gradient(90deg, var(--warn), var(--ok));
-      transition: width 0.4s linear;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .q-bar-ok { background: linear-gradient(90deg, #22c55e, #38bdf8); }
+    .q-bar-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .q-bar-err { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .q-meter-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .q-actions {
       display: flex;
@@ -405,7 +436,7 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 7px 10px;
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
       background: #1e293b;
@@ -414,11 +445,9 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      white-space: nowrap;
     }
     .q-btn:active { opacity: 0.8; }
-    .q-btn.hit { background: #3b1d24; border-color: rgba(239, 68, 68, 0.65); color: #fecaca; }
-    .q-btn.clear { background: #123126; border-color: rgba(34, 197, 94, 0.6); color: #86efac; }
-    .q-btn.warn-btn { background: #352712; border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
     .q-btn.ext { background: #10243d; border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
     .q-footer {
       margin-top: 8px;
@@ -427,8 +456,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
+      gap: 8px;
     }
     .q-form-grid {
       display: grid;
@@ -437,7 +467,7 @@
       margin-top: 8px;
     }
     .q-form-grid .full { grid-column: 1 / -1; }
-    input[type="number"], input[type="time"] {
+    input[type="number"] {
       width: 100%;
       background: #080d18;
       color: var(--text);
@@ -453,10 +483,17 @@
       background: #0b1324;
       border: 1px solid rgba(255,255,255,0.07);
       border-radius: 10px;
-      padding: 9px 11px;
+      padding: 10px 11px;
       margin-top: 10px;
-      line-height: 1.5;
+      line-height: 1.52;
     }
+    .q-setup-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .q-setup-row .q-btn { flex: 1; justify-content: center; }
   </style>
 </head>
 <body>
@@ -569,73 +606,71 @@
     </div>
     </div><!-- /panelUpload -->
 
-    <!-- Gemini Multi-Account Manual Quota & Reset Timer Panel -->
+    <!-- Gemini Multi-Account Live Synced Usage Dashboard -->
     <div id="panelQuota" class="hidden">
       <div class="card">
         <div class="section-title">
-          <span>⏱️ Gemini 다계정 한도 상태판</span>
-          <button class="link-btn" style="white-space:nowrap;" onclick="toggleQuotaForm()">+ 계정 추가</button>
+          <span>⏱️ Gemini 다계정 사용량</span>
+          <button class="q-btn" id="quotaRefreshBtn" style="padding:4px 10px;font-size:0.74rem;" onclick="syncQuotaBoard(true)">🔄 새로고침</button>
         </div>
+
+        <div id="quotaUpgradeBanner" class="q-banner hidden"></div>
 
         <div class="quota-summary">
           <div class="q-stat">
             <div class="num" id="qStatReady" style="color:var(--ok);">0</div>
-            <div class="lbl">사용 가능</div>
+            <div class="lbl">여유</div>
           </div>
           <div class="q-stat">
-            <div class="num" id="qStatLimited" style="color:var(--err);">0</div>
-            <div class="lbl">한도 대기</div>
+            <div class="num" id="qStatWarn" style="color:var(--err);">0</div>
+            <div class="lbl">주의·한도</div>
           </div>
           <div class="q-stat">
-            <div class="num" id="qStatNext" style="color:var(--accent);font-size:0.9rem;">-</div>
-            <div class="lbl" id="qStatNextLbl">다음 리셋</div>
+            <div class="num" id="qStatUpdated" style="color:var(--accent);font-size:0.88rem;">-</div>
+            <div class="lbl">최근 동기화</div>
           </div>
         </div>
 
-        <!-- Add / Edit Account Inline Form -->
-        <div id="quotaFormBox" class="hidden" style="margin-bottom:12px;padding:11px;border-radius:10px;background:#0b1324;border:1px solid var(--border);">
+        <!-- Optional Manual Quick-Update Form (Fallback) -->
+        <div id="quotaManualBox" class="hidden" style="margin-bottom:12px;padding:11px;border-radius:10px;background:#0b1324;border:1px solid var(--border);">
           <div class="section-title" style="margin-bottom:6px;">
-            <span id="quotaFormTitle">새 Gemini 계정 등록</span>
-            <button class="link-btn" onclick="toggleQuotaForm(false)">닫기</button>
+            <span id="quotaManualTitle">사용량 직접 입력</span>
+            <button class="link-btn" onclick="closeManualQuotaForm()">닫기</button>
           </div>
-          <input type="hidden" id="qEditId" value="">
+          <input type="hidden" id="qManualEmail" value="">
           <div class="q-form-grid">
-            <div class="full">
-              <label for="qNameInput">계정 별칭 (예: 본계 Pro, 부계1, 부계2)</label>
-              <input type="text" id="qNameInput" placeholder="예: 본계 (Pro)">
+            <div>
+              <label for="qManualCurPct">현재 사용량 (%)</label>
+              <input type="number" id="qManualCurPct" min="0" max="100" placeholder="예: 25">
             </div>
             <div>
-              <label for="qIndexInput">구글 로그인 번호 (/u/N · 비우면 이메일 자동매칭)</label>
-              <input type="number" id="qIndexInput" min="0" max="20" placeholder="비워두기 권장">
-            </div>
-            <div>
-              <label for="qHoursInput">기본 리셋 주기 (시간)</label>
-              <input type="number" id="qHoursInput" min="1" max="168" step="0.5" value="5">
+              <label for="qManualWkPct">주간 한도 (%)</label>
+              <input type="number" id="qManualWkPct" min="0" max="100" placeholder="예: 40">
             </div>
             <div class="full">
-              <label for="qNoteInput">구글 이메일 (정확한 계정 /usage 연결용)</label>
-              <input type="text" id="qNoteInput" placeholder="예: gemini940911@gmail.com">
+              <label for="qManualCurReset">현재 사용량 초기화 문구 (선택)</label>
+              <input type="text" id="qManualCurReset" placeholder="예: 오후 8:11에 초기화">
+            </div>
+            <div class="full">
+              <label for="qManualWkReset">주간 한도 초기화 문구 (선택)</label>
+              <input type="text" id="qManualWkReset" placeholder="예: 12월 15일 오후 11:11에 초기화">
             </div>
           </div>
           <div class="row">
-            <button class="btn btn-secondary" style="background:var(--accent);color:#06253b;" onclick="saveQuotaAccount()">✓ 저장</button>
-            <button class="btn btn-secondary" onclick="toggleQuotaForm(false)">취소</button>
+            <button class="btn btn-secondary" style="background:var(--accent);color:#06253b;" id="qManualSaveBtn" onclick="submitManualQuota()">✓ 서버에 저장</button>
+            <button class="btn btn-secondary" onclick="closeManualQuotaForm()">취소</button>
           </div>
         </div>
 
-        <!-- Account Cards List -->
+        <!-- Live Account Cards List -->
         <div id="quotaList"></div>
 
-        <div class="row" style="margin-top:8px;">
-          <button class="btn btn-secondary" onclick="toggleQuotaForm(true)">+ Gemini 계정 추가</button>
-          <button class="btn btn-secondary hidden" id="importFromProfilesBtn" onclick="importProfilesToQuota()">👤 업로더 계정 불러오기</button>
-        </div>
-
         <div class="q-hint">
-          💡 <b>사용법:</b> 채팅 중 한도에 걸리면 해당 카드의 <b>[🔴 5시간 한도 시작]</b>을 누르거나, 공식 <b>[📊 /usage]</b> 화면에 뜬 리셋 시각을 <b>[⏰ 리셋 시각 지정]</b>으로 입력해 두세요. 구글 로그인/쿠키에는 전혀 접근하지 않으며 이 기기에만 안전하게 저장됩니다.
-          <div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="link-btn" onclick="exportQuotaJson()">📋 계정목록 백업 복사</button>
-            <button class="link-btn" onclick="importQuotaJson()">📥 백업 붙여넣기</button>
+          <b>🔒 이메일 화이트리스트 자동 동기화</b><br>
+          PC <b>Brave·Chrome 확장</b> 또는 폰 <b>Firefox(Tampermonkey)</b>에서 <code>gemini.google.com/usage</code>를 열면 등록된 4개 계정만 자동 인식해 실시간으로 반영합니다. 미등록 5번째 계정은 100% 무시됩니다.
+          <div class="q-setup-row">
+            <button class="q-btn ext" onclick="copyInviteLink()">🔗 확장·스크립트 연결링크 복사</button>
+            <a class="q-btn" href="./haran-gemini-usage-sync.user.js" target="_blank" rel="noopener">🦊 폰 스크립트 설치</a>
           </div>
         </div>
       </div>
@@ -649,7 +684,7 @@
     const LS_PROFILES = 'haran_profiles_v2';
     const LS_ACTIVE = 'haran_active_email_v2';
     const LS_HISTORY = 'haran_history_v2';
-    const LS_QUOTA = 'haran_gemini_quota_v1';
+    const LS_QUOTA_BOARD = 'haran_gemini_quota_board_v2';
     const LS_TAB = 'haran_pwa_active_tab_v1';
 
     let apiUrl = '';
@@ -659,7 +694,9 @@
     let pollTimer = null;
     let lastErrorText = '';
     let deferredInstallPrompt = null;
-    let quotaAccounts = [];
+    let quotaBoard = [];
+    let quotaSyncError = '';
+    let quotaLoading = false;
     let currentTab = 'upload';
     let quotaTickInterval = null;
 
@@ -728,15 +765,15 @@
         profiles = raw ? JSON.parse(raw) : [];
         if (!Array.isArray(profiles)) profiles = [];
         activeEmail = localStorage.getItem(LS_ACTIVE) || '';
-        const qRaw = localStorage.getItem(LS_QUOTA);
-        quotaAccounts = qRaw ? JSON.parse(qRaw) : [];
-        if (!Array.isArray(quotaAccounts)) quotaAccounts = [];
+        const qRaw = localStorage.getItem(LS_QUOTA_BOARD);
+        quotaBoard = qRaw ? JSON.parse(qRaw) : [];
+        if (!Array.isArray(quotaBoard)) quotaBoard = [];
         currentTab = localStorage.getItem(LS_TAB) === 'quota' ? 'quota' : 'upload';
       } catch (_) {
         apiUrl = '';
         profiles = [];
         activeEmail = '';
-        quotaAccounts = [];
+        quotaBoard = [];
         currentTab = 'upload';
       }
     }
@@ -749,9 +786,9 @@
       } catch (_) {}
     }
 
-    function saveQuotaStorage() {
+    function saveQuotaBoardCache() {
       try {
-        localStorage.setItem(LS_QUOTA, JSON.stringify(quotaAccounts));
+        localStorage.setItem(LS_QUOTA_BOARD, JSON.stringify(quotaBoard));
       } catch (_) {}
     }
 
@@ -762,399 +799,315 @@
       document.getElementById('panelQuota').classList.toggle('hidden', currentTab !== 'quota');
       document.getElementById('tabBtnUpload').classList.toggle('active', currentTab === 'upload');
       document.getElementById('tabBtnQuota').classList.toggle('active', currentTab === 'quota');
-      if (currentTab === 'quota') renderQuotaBoard();
-    }
-
-    function formatCountdown(ms) {
-      const totalSec = Math.max(0, Math.ceil(ms / 1000));
-      const h = Math.floor(totalSec / 3600);
-      const m = Math.floor((totalSec % 3600) / 60);
-      const s = totalSec % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    function formatClockTime(ts) {
-      const d = new Date(ts);
-      const now = new Date();
-      const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-      const t = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-      return sameDay ? t : `${d.getMonth() + 1}/${d.getDate()} ${t}`;
-    }
-
-    function toggleQuotaForm(force, editAccount) {
-      const box = document.getElementById('quotaFormBox');
-      const show = typeof force === 'boolean' ? force : box.classList.contains('hidden');
-      box.classList.toggle('hidden', !show);
-      if (!show) return;
-      if (editAccount) {
-        document.getElementById('quotaFormTitle').textContent = `계정 편집: ${editAccount.name}`;
-        document.getElementById('qEditId').value = editAccount.id;
-        document.getElementById('qNameInput').value = editAccount.name || '';
-        document.getElementById('qIndexInput').value = (editAccount.manualIndex && (editAccount.uIndex === 0 || editAccount.uIndex)) ? String(editAccount.uIndex) : '';
-        document.getElementById('qHoursInput').value = String(editAccount.defaultHours || 5);
-        document.getElementById('qNoteInput').value = editAccount.note || '';
-      } else {
-        document.getElementById('quotaFormTitle').textContent = '새 Gemini 계정 등록';
-        document.getElementById('qEditId').value = '';
-        document.getElementById('qNameInput').value = '';
-        document.getElementById('qIndexInput').value = '';
-        document.getElementById('qHoursInput').value = '5';
-        document.getElementById('qNoteInput').value = '';
-      }
-      document.getElementById('qNameInput').focus();
-    }
-
-    function saveQuotaAccount() {
-      const id = document.getElementById('qEditId').value.trim();
-      const name = document.getElementById('qNameInput').value.trim();
-      const idxRaw = document.getElementById('qIndexInput').value.trim();
-      const hoursRaw = parseFloat(document.getElementById('qHoursInput').value);
-      const note = document.getElementById('qNoteInput').value.trim();
-      if (!name) {
-        toast('계정 별칭을 입력해 주세요.');
-        return;
-      }
-      const manualIndex = idxRaw !== '';
-      const uIndex = manualIndex ? Math.max(0, Math.min(20, parseInt(idxRaw, 10) || 0)) : null;
-      const defaultHours = (!isNaN(hoursRaw) && hoursRaw >= 0.5 && hoursRaw <= 168) ? hoursRaw : 5;
-
-      if (id) {
-        const target = quotaAccounts.find((a) => a.id === id);
-        if (target) {
-          target.name = name;
-          target.uIndex = uIndex;
-          target.manualIndex = manualIndex;
-          target.defaultHours = defaultHours;
-          target.note = note;
-        }
-        toast(`✓ [${name}] 수정됨`);
-      } else {
-        quotaAccounts.push({
-          id: 'qa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name,
-          uIndex,
-          manualIndex,
-          defaultHours,
-          note,
-          status: 'ready',
-          startedAt: 0,
-          resetAt: 0,
-          usageNote: '',
-        });
-        toast(`✓ [${name}] 추가됨`);
-      }
-      saveQuotaStorage();
-      toggleQuotaForm(false);
-      renderQuotaBoard();
-    }
-
-    function editQuotaAccount(id) {
-      const acc = quotaAccounts.find((a) => a.id === id);
-      if (acc) toggleQuotaForm(true, acc);
-    }
-
-    function deleteQuotaAccount(id) {
-      const acc = quotaAccounts.find((a) => a.id === id);
-      if (!acc) return;
-      if (!confirm(`[${acc.name}] 계정을 상태판에서 삭제할까요?`)) return;
-      quotaAccounts = quotaAccounts.filter((a) => a.id !== id);
-      saveQuotaStorage();
-      renderQuotaBoard();
-      toast('삭제되었습니다.');
-    }
-
-    function startQuotaCooldown(id) {
-      const acc = quotaAccounts.find((a) => a.id === id);
-      if (!acc) return;
-      const now = Date.now();
-      const hrs = acc.defaultHours || 5;
-      acc.status = 'limited';
-      acc.startedAt = now;
-      acc.resetAt = now + hrs * 3600 * 1000;
-      saveQuotaStorage();
-      renderQuotaBoard();
-      toast(`🔴 [${acc.name}] ${hrs}시간 리셋 타이머 시작!`);
-    }
-
-    function clearQuotaCooldown(id) {
-      const acc = quotaAccounts.find((a) => a.id === id);
-      if (!acc) return;
-      acc.status = 'ready';
-      acc.startedAt = 0;
-      acc.resetAt = 0;
-      acc.usageNote = '';
-      saveQuotaStorage();
-      renderQuotaBoard();
-      toast(`🟢 [${acc.name}] 사용 가능으로 변경됨`);
-    }
-
-    function toggleQuotaWarn(id) {
-      const acc = quotaAccounts.find((a) => a.id === id);
-      if (!acc) return;
-      if (acc.status === 'warn') {
-        acc.status = 'ready';
-        acc.usageNote = '';
-      } else {
-        const memo = window.prompt(`[${acc.name}] 현재 상태 메모 (예: 80% 사용, 곧 한도)\n비워두면 '거의 다 참'으로 표시됩니다.`, acc.usageNote || '거의 다 참');
-        if (memo === null) return;
-        acc.status = 'warn';
-        acc.startedAt = 0;
-        acc.resetAt = 0;
-        acc.usageNote = memo.trim() || '거의 다 참';
-      }
-      saveQuotaStorage();
-      renderQuotaBoard();
-    }
-
-    function setCustomResetTime(id) {
-      const acc = quotaAccounts.find((a) => a.id === id);
-      if (!acc) return;
-      const raw = window.prompt(
-        `[${acc.name}] 리셋 시각 또는 남은 시간을 입력하세요.\n` +
-        `• 시각 형식: 21:30  (오늘/내일 해당 시각)\n` +
-        `• 남은 시간: 2h30m  또는  90m  또는  3.5h`,
-        acc.resetAt > Date.now() ? new Date(acc.resetAt).toTimeString().slice(0, 5) : ''
-      );
-      if (!raw || !raw.trim()) return;
-      const s = raw.trim().toLowerCase();
-      const now = Date.now();
-      let targetMs = 0;
-
-      const hmClock = s.match(/^(\d{1,2}):(\d{2})$/);
-      const durHM = s.match(/^(\d+(?:\.\d+)?)h(?:\s*(\d+)m)?$/);
-      const durM = s.match(/^(\d+)m$/);
-
-      if (hmClock) {
-        const hh = parseInt(hmClock[1], 10);
-        const mm = parseInt(hmClock[2], 10);
-        if (hh > 23 || mm > 59) { toast('올바른 시각(00:00~23:59)을 입력해 주세요.'); return; }
-        const d = new Date();
-        d.setHours(hh, mm, 0, 0);
-        if (d.getTime() <= now) d.setDate(d.getDate() + 1);
-        targetMs = d.getTime();
-      } else if (durHM) {
-        const h = parseFloat(durHM[1]) || 0;
-        const m = parseInt(durHM[2] || '0', 10) || 0;
-        targetMs = now + (h * 3600 + m * 60) * 1000;
-      } else if (durM) {
-        const m = parseInt(durM[1], 10) || 0;
-        targetMs = now + m * 60 * 1000;
-      } else {
-        toast('형식 오류: 21:30 또는 2h30m / 90m 형태로 입력해 주세요.');
-        return;
-      }
-
-      const hrs = acc.defaultHours || 5;
-      acc.status = 'limited';
-      acc.resetAt = targetMs;
-      acc.startedAt = Math.min(now, targetMs - hrs * 3600 * 1000);
-      saveQuotaStorage();
-      renderQuotaBoard();
-      toast(`⏰ [${acc.name}] 리셋 시각: ${formatClockTime(targetMs)}`);
-    }
-
-    function importProfilesToQuota() {
-      if (!profiles.length) return;
-      let added = 0;
-      for (const p of profiles) {
-        const exists = quotaAccounts.some((a) => (a.note && a.note === p.email) || a.name === p.name);
-        if (exists) continue;
-        quotaAccounts.push({
-          id: 'qa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name: p.name,
-          uIndex: null,
-          manualIndex: false,
-          defaultHours: 5,
-          note: p.email,
-          status: 'ready',
-          startedAt: 0,
-          resetAt: 0,
-          usageNote: '',
-        });
-        added++;
-      }
-      saveQuotaStorage();
-      renderQuotaBoard();
-      toast(added ? `✓ 업로더 계정 ${added}개를 불러왔습니다.` : '이미 모든 업로더 계정이 등록되어 있습니다.');
-    }
-
-    async function exportQuotaJson() {
-      const payload = JSON.stringify(quotaAccounts);
-      try {
-        await navigator.clipboard.writeText(payload);
-        toast('📋 계정 목록 백업 JSON을 복사했습니다.');
-      } catch (_) {
-        window.prompt('백업 JSON (복사해서 다른 기기에 붙여넣기):', payload);
-      }
-    }
-
-    async function importQuotaJson() {
-      let raw = '';
-      try { raw = (await navigator.clipboard.readText() || '').trim(); } catch (_) {}
-      const input = window.prompt('복사해 둔 계정 목록 백업 JSON을 붙여넣어 주세요:', raw.startsWith('[') ? raw : '');
-      if (!input || !input.trim()) return;
-      try {
-        const parsed = JSON.parse(input.trim());
-        if (!Array.isArray(parsed)) throw new Error('배열 형식이 아닙니다.');
-        quotaAccounts = parsed.filter((x) => x && x.name).map((x, i) => ({
-          id: x.id || ('qa_' + Date.now() + '_' + i),
-          name: String(x.name),
-          uIndex: (x.uIndex === 0 || Number.isInteger(x.uIndex)) ? x.uIndex : null,
-          defaultHours: Number(x.defaultHours) || 5,
-          note: String(x.note || ''),
-          status: x.status === 'limited' || x.status === 'warn' ? x.status : 'ready',
-          startedAt: Number(x.startedAt) || 0,
-          resetAt: Number(x.resetAt) || 0,
-          usageNote: String(x.usageNote || ''),
-        }));
-        saveQuotaStorage();
+      if (currentTab === 'quota') {
         renderQuotaBoard();
-        toast(`📥 ${quotaAccounts.length}개 계정을 복원했습니다!`);
-      } catch (err) {
-        toast('❌ 백업 JSON 오류: ' + err.message);
+        syncQuotaBoard(false);
       }
     }
 
-    function reconcileQuotaTimers(notifyExpired) {
-      const now = Date.now();
-      let changed = false;
-      const freedNames = [];
-      for (const acc of quotaAccounts) {
-        if (acc.status === 'limited' && acc.resetAt && acc.resetAt <= now) {
-          acc.status = 'ready';
-          acc.startedAt = 0;
-          acc.resetAt = 0;
-          acc.usageNote = '';
-          changed = true;
-          freedNames.push(acc.name);
-        }
+    function formatRelativeTime(ts) {
+      if (!ts) return '';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 45) return '방금 전';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}분 전`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}시간 전`;
+      return `${Math.floor(diffSec / 86400)}일 전`;
+    }
+
+    function formatRemainShort(ms) {
+      const totalMin = Math.max(1, Math.ceil(ms / 60000));
+      const d = Math.floor(totalMin / 1440);
+      const h = Math.floor((totalMin % 1440) / 60);
+      const m = totalMin % 60;
+      if (d > 0) return `${d}일 ${h}시간 남음`;
+      if (h > 0) return `${h}시간 ${m}분 남음`;
+      return `${m}분 남음`;
+    }
+
+    function formatSourceLabel(src) {
+      if (!src) return '';
+      if (src.indexOf('extension') !== -1 || src === 'pc') return 'PC 확장';
+      if (src.indexOf('userscript') !== -1 || src === 'mobile') return '모바일 자동';
+      if (src === 'manual') return '직접 입력';
+      return src;
+    }
+
+    function parseKoreanResetTimestamp(text) {
+      const s = String(text || '').trim();
+      if (!s) return 0;
+      const now = new Date();
+      let month = now.getMonth();
+      let day = now.getDate();
+      let hasDate = false;
+      const dm = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+      if (dm) {
+        month = parseInt(dm[1], 10) - 1;
+        day = parseInt(dm[2], 10);
+        hasDate = true;
       }
-      if (changed) {
-        saveQuotaStorage();
-        if (notifyExpired && freedNames.length) {
-          toast(`🟢 한도 리셋 완료: ${freedNames.join(', ')}`);
-        }
+      const tm = s.match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/);
+      if (!tm) return 0;
+      let hh = parseInt(tm[2], 10);
+      const mm = parseInt(tm[3], 10);
+      if (tm[1] === '오후' && hh < 12) hh += 12;
+      if (tm[1] === '오전' && hh === 12) hh = 0;
+      const d = new Date(now.getFullYear(), month, day, hh, mm, 0, 0);
+      if (hasDate) {
+        if (d.getTime() < now.getTime() - 2 * 86400000) d.setFullYear(d.getFullYear() + 1);
+      } else if (d.getTime() <= now.getTime()) {
+        d.setDate(d.getDate() + 1);
       }
-      return changed;
+      return d.getTime();
+    }
+
+    function getEffectiveQuota(acc, now) {
+      const q = acc && acc.quota ? acc.quota : null;
+      if (!q) {
+        return { synced: false, state: 'unsynced', curPct: null, wkPct: null, curExpired: false, wkExpired: false };
+      }
+      const curExpired = !!(q.current_reset_at && q.current_reset_at > 0 && q.current_reset_at <= now);
+      const wkExpired = !!(q.weekly_reset_at && q.weekly_reset_at > 0 && q.weekly_reset_at <= now);
+      const curPct = curExpired ? 0 : (typeof q.current_pct === 'number' ? q.current_pct : null);
+      const wkPct = wkExpired ? 0 : (typeof q.weekly_pct === 'number' ? q.weekly_pct : null);
+      let state = 'ready';
+      if ((curPct !== null && curPct >= 95) || (wkPct !== null && wkPct >= 98)) {
+        state = 'limited';
+      } else if ((curPct !== null && curPct >= 75) || (wkPct !== null && wkPct >= 85)) {
+        state = 'warn';
+      }
+      return { synced: true, state, curPct, wkPct, curExpired, wkExpired };
+    }
+
+    function getDisplayAccounts() {
+      if (quotaBoard.length) return quotaBoard;
+      return profiles.map((p) => ({
+        email: String(p.email || '').trim().toLowerCase(),
+        name: p.name || p.email,
+        role: p.role || 'contributor',
+        quota: null,
+      }));
+    }
+
+    async function syncQuotaBoard(showToast) {
+      const active = getActiveProfile();
+      if (!apiUrl || !active) {
+        renderQuotaBoard();
+        return;
+      }
+      if (quotaLoading) return;
+      quotaLoading = true;
+      const btn = document.getElementById('quotaRefreshBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 동기화 중...'; }
+      try {
+        const res = await callGas({ action: 'pwa_get_quota', key: active.key });
+        if (res && res.ok && Array.isArray(res.accounts)) {
+          quotaBoard = res.accounts;
+          quotaSyncError = '';
+          saveQuotaBoardCache();
+          if (showToast) toast('🔄 최신 사용량을 불러왔습니다.');
+        } else {
+          const msg = (res && res.error) || '';
+          if (msg.indexOf('알 수 없는 요청') !== -1 || !res || !Array.isArray(res.accounts)) {
+            quotaSyncError = '⚠️ 서버(Apps Script)가 아직 구버전입니다. 최신 Code.gs를 1회 붙여넣고 [새 버전 배포]하면 PC 확장·모바일 스크립트와 자동 동기화됩니다.';
+          } else {
+            quotaSyncError = '⚠️ 동기화 오류: ' + msg;
+          }
+        }
+      } catch (err) {
+        quotaSyncError = '⚠️ 서버 통신 오류: ' + err.message;
+      } finally {
+        quotaLoading = false;
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 새로고침'; }
+        renderQuotaBoard();
+      }
+    }
+
+    function openManualQuotaForm(email) {
+      const accounts = getDisplayAccounts();
+      const acc = accounts.find((a) => a.email === email);
+      if (!acc) return;
+      const q = acc.quota || {};
+      document.getElementById('quotaManualTitle').textContent = `직접 입력: ${acc.name}`;
+      document.getElementById('qManualEmail').value = acc.email;
+      document.getElementById('qManualCurPct').value = (q.current_pct !== null && q.current_pct !== undefined) ? String(q.current_pct) : '';
+      document.getElementById('qManualWkPct').value = (q.weekly_pct !== null && q.weekly_pct !== undefined) ? String(q.weekly_pct) : '';
+      document.getElementById('qManualCurReset').value = q.current_reset_text || '';
+      document.getElementById('qManualWkReset').value = q.weekly_reset_text || '';
+      document.getElementById('quotaManualBox').classList.remove('hidden');
+      document.getElementById('qManualCurPct').focus();
+    }
+
+    function closeManualQuotaForm() {
+      document.getElementById('quotaManualBox').classList.add('hidden');
+    }
+
+    async function submitManualQuota() {
+      const active = getActiveProfile();
+      if (!active || !apiUrl) {
+        toast('먼저 업로더 탭에서 서버와 계정을 연결해 주세요.');
+        return;
+      }
+      const email = document.getElementById('qManualEmail').value.trim().toLowerCase();
+      const curRaw = document.getElementById('qManualCurPct').value.trim();
+      const wkRaw = document.getElementById('qManualWkPct').value.trim();
+      const curReset = document.getElementById('qManualCurReset').value.trim();
+      const wkReset = document.getElementById('qManualWkReset').value.trim();
+      const btn = document.getElementById('qManualSaveBtn');
+      btn.disabled = true;
+      btn.textContent = '저장 중...';
+      try {
+        const res = await callGas({
+          action: 'pwa_update_quota',
+          key: active.key,
+          email: email,
+          current_pct: curRaw === '' ? null : Number(curRaw),
+          weekly_pct: wkRaw === '' ? null : Number(wkRaw),
+          current_reset_text: curReset,
+          current_reset_at: parseKoreanResetTimestamp(curReset),
+          weekly_reset_text: wkReset,
+          weekly_reset_at: parseKoreanResetTimestamp(wkReset),
+          source: 'manual',
+        });
+        if (!res || !res.ok) throw new Error((res && res.error) || '저장 실패');
+        closeManualQuotaForm();
+        toast('✓ 사용량이 서버에 반영되었습니다.');
+        await syncQuotaBoard(false);
+      } catch (err) {
+        toast('❌ ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ 서버에 저장';
+      }
     }
 
     function updateQuotaBadge() {
       const badge = document.getElementById('quotaTabBadge');
       if (!badge) return;
-      if (!quotaAccounts.length) {
+      const accounts = getDisplayAccounts();
+      if (!accounts.length) {
         badge.classList.add('hidden');
         return;
       }
-      const readyCount = quotaAccounts.filter((a) => a.status !== 'limited').length;
-      badge.textContent = `${readyCount}/${quotaAccounts.length} 가능`;
+      const now = Date.now();
+      const readyCount = accounts.filter((a) => getEffectiveQuota(a, now).state !== 'limited').length;
+      badge.textContent = `${readyCount}/${accounts.length} 여유`;
       badge.classList.remove('hidden');
       badge.classList.toggle('all-wait', readyCount === 0);
     }
 
+    function renderMeterRow(label, pct, resetText, resetAt, expired, now) {
+      const hasVal = typeof pct === 'number' && !isNaN(pct);
+      const clamped = hasVal ? Math.max(0, Math.min(100, pct)) : 0;
+      const barCls = clamped >= 95 ? 'q-bar-err' : (clamped >= 75 ? 'q-bar-warn' : 'q-bar-ok');
+      const pctLabel = hasVal ? `${clamped}% 사용됨${expired ? ' (초기화됨)' : ''}` : '미확인';
+      let subLeft = '';
+      let subRight = '';
+      if (expired) {
+        subLeft = '초기화 시각 경과 · 최신 갱신 대기';
+      } else if (resetText) {
+        subLeft = resetText;
+        if (resetAt && resetAt > now) subRight = formatRemainShort(resetAt - now);
+      } else if (resetAt && resetAt > now) {
+        subLeft = formatRemainShort(resetAt - now);
+      }
+      return `<div class="q-meter">` +
+        `<div class="q-meter-head"><span class="q-meter-lbl">${escapeHtml(label)}</span><span class="q-meter-pct">${escapeHtml(pctLabel)}</span></div>` +
+        `<div class="q-bar"><div class="${barCls}" style="width:${hasVal ? clamped : 0}%"></div></div>` +
+        ((subLeft || subRight) ? `<div class="q-meter-sub"><span>${escapeHtml(subLeft)}</span><span>${escapeHtml(subRight)}</span></div>` : '') +
+      `</div>`;
+    }
+
     function renderQuotaBoard() {
-      reconcileQuotaTimers(false);
       updateQuotaBadge();
-
-      const importBtn = document.getElementById('importFromProfilesBtn');
-      if (importBtn) importBtn.classList.toggle('hidden', profiles.length === 0);
-
-      const now = Date.now();
-      const readyCount = quotaAccounts.filter((a) => a.status !== 'limited').length;
-      const limitedArr = quotaAccounts.filter((a) => a.status === 'limited' && a.resetAt > now);
-      document.getElementById('qStatReady').textContent = String(readyCount);
-      document.getElementById('qStatLimited').textContent = String(limitedArr.length);
-
-      if (limitedArr.length) {
-        const soonest = limitedArr.slice().sort((a, b) => a.resetAt - b.resetAt)[0];
-        document.getElementById('qStatNext').textContent = formatCountdown(soonest.resetAt - now);
-        document.getElementById('qStatNextLbl').textContent = `다음 리셋 (${soonest.name})`;
-      } else {
-        document.getElementById('qStatNext').textContent = quotaAccounts.length ? '모두 가능' : '-';
-        document.getElementById('qStatNextLbl').textContent = '다음 리셋';
+      const banner = document.getElementById('quotaUpgradeBanner');
+      if (banner) {
+        if (quotaSyncError) {
+          banner.textContent = quotaSyncError;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
       }
 
+      const accounts = getDisplayAccounts();
+      const now = Date.now();
+      let readyCnt = 0;
+      let warnOrLimCnt = 0;
+      let latestUpdated = 0;
+
+      for (const acc of accounts) {
+        const eff = getEffectiveQuota(acc, now);
+        if (eff.state === 'limited' || eff.state === 'warn') warnOrLimCnt++;
+        else if (eff.synced) readyCnt++;
+        if (acc.quota && acc.quota.updated_at && acc.quota.updated_at > latestUpdated) {
+          latestUpdated = acc.quota.updated_at;
+        }
+      }
+
+      document.getElementById('qStatReady').textContent = String(readyCnt);
+      document.getElementById('qStatWarn').textContent = String(warnOrLimCnt);
+      document.getElementById('qStatUpdated').textContent = latestUpdated ? formatRelativeTime(latestUpdated) : '-';
+
       const listEl = document.getElementById('quotaList');
-      if (!quotaAccounts.length) {
-        listEl.innerHTML = `<div class="hist-item" style="text-align:center;padding:18px 12px;color:var(--muted);">아직 등록된 Gemini 계정이 없습니다.<br>아래 <b>[+ Gemini 계정 추가]</b>로 내 계정들을 등록해 보세요.</div>`;
+      if (!accounts.length) {
+        listEl.innerHTML = `<div class="hist-item" style="text-align:center;padding:18px 12px;color:var(--muted);">먼저 <b>[📤 패치 업로더]</b> 탭에서 서버와 계정을 연결해 주세요.</div>`;
         return;
       }
 
-      // Sort: ready first, then warn, then limited (soonest reset first)
-      const rank = { ready: 0, warn: 1, limited: 2 };
-      const sorted = quotaAccounts.slice().sort((a, b) => {
-        if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
-        if (a.status === 'limited') return (a.resetAt || 0) - (b.resetAt || 0);
-        return 0;
+      // Sort: synced & lowest current_pct first → unsynced → limited (soonest reset)
+      const rank = { ready: 0, warn: 1, unsynced: 2, limited: 3 };
+      const sorted = accounts.slice().sort((a, b) => {
+        const ea = getEffectiveQuota(a, now);
+        const eb = getEffectiveQuota(b, now);
+        if (rank[ea.state] !== rank[eb.state]) return rank[ea.state] - rank[eb.state];
+        if (ea.state === 'limited') {
+          return ((a.quota && a.quota.current_reset_at) || 0) - ((b.quota && b.quota.current_reset_at) || 0);
+        }
+        const ca = ea.curPct !== null ? ea.curPct : 999;
+        const cb = eb.curPct !== null ? eb.curPct : 999;
+        if (ca !== cb) return ca - cb;
+        const wa = ea.wkPct !== null ? ea.wkPct : 999;
+        const wb = eb.wkPct !== null ? eb.wkPct : 999;
+        return wa - wb;
       });
 
       listEl.innerHTML = sorted.map((acc) => {
-        const isLim = acc.status === 'limited' && acc.resetAt > now;
-        const isWarn = acc.status === 'warn';
-        const stateCls = isLim ? 'limited' : (isWarn ? 'warn' : 'ready');
-        const pillTxt = isLim ? '🔴 한도 대기' : (isWarn ? `🟡 ${escapeHtml(acc.usageNote || '주의')}` : '🟢 사용 가능');
-        const emailMatch = String(acc.note || '').match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
-        const emailVal = emailMatch ? emailMatch[0] : '';
-        const useManualIdx = acc.manualIndex && (acc.uIndex === 0 || Number.isInteger(acc.uIndex));
-        let usageUrl = 'https://gemini.google.com/usage';
-        let chatUrl = 'https://gemini.google.com/app';
-        let idxBadge = '';
-        if (useManualIdx) {
-          usageUrl = `https://gemini.google.com/u/${acc.uIndex}/usage`;
-          chatUrl = `https://gemini.google.com/u/${acc.uIndex}/app`;
-          idxBadge = `<span class="q-idx">/u/${acc.uIndex}</span>`;
-        } else if (emailVal) {
-          usageUrl = `https://gemini.google.com/usage?authuser=${encodeURIComponent(emailVal)}`;
-          chatUrl = `https://gemini.google.com/app?authuser=${encodeURIComponent(emailVal)}`;
-          idxBadge = `<span class="q-idx">이메일 매칭</span>`;
-        } else if (acc.uIndex === 0 || Number.isInteger(acc.uIndex)) {
-          usageUrl = `https://gemini.google.com/u/${acc.uIndex}/usage`;
-          chatUrl = `https://gemini.google.com/u/${acc.uIndex}/app`;
-          idxBadge = `<span class="q-idx">/u/${acc.uIndex}</span>`;
-        }
-        const hrs = acc.defaultHours || 5;
+        const q = acc.quota || null;
+        const eff = getEffectiveQuota(acc, now);
+        const pillMap = {
+          ready: '🟢 여유',
+          warn: '🟡 주의',
+          limited: '🔴 한도 도달',
+          unsynced: '⚪ 미동기화',
+        };
+        const usageUrl = `https://gemini.google.com/usage?authuser=${encodeURIComponent(acc.email)}`;
+        const chatUrl = `https://gemini.google.com/app?authuser=${encodeURIComponent(acc.email)}`;
+        const planHtml = q && q.plan ? `<span class="q-plan">${escapeHtml(q.plan)}</span>` : '';
 
-        let timerHtml = '';
-        if (isLim) {
-          const remain = acc.resetAt - now;
-          const total = Math.max(1000, (acc.resetAt - (acc.startedAt || (acc.resetAt - hrs * 3600 * 1000))));
-          const pct = Math.min(100, Math.max(0, ((total - remain) / total) * 100));
-          timerHtml = `<div class="q-timer-row">` +
-            `<span class="q-countdown" data-q-cd="${escapeHtml(acc.id)}">${formatCountdown(remain)}</span>` +
-            `<span class="q-reset-at">${escapeHtml(formatClockTime(acc.resetAt))} 리셋 예정</span>` +
-            `<div class="q-bar"><div data-q-bar="${escapeHtml(acc.id)}" style="width:${pct.toFixed(1)}%"></div></div>` +
-            `</div>`;
-        }
+        const metersHtml = eff.synced
+          ? `<div class="q-meters">` +
+              renderMeterRow('현재 사용량', eff.curPct, q.current_reset_text, q.current_reset_at, eff.curExpired, now) +
+              renderMeterRow('주간 한도', eff.wkPct, q.weekly_reset_text, q.weekly_reset_at, eff.wkExpired, now) +
+            `</div>`
+          : `<div class="q-meter" style="margin-top:9px;font-size:0.78rem;color:var(--muted);">아직 동기화된 사용량이 없습니다. PC 확장 <b>[4계정 일괄 갱신]</b>을 누르거나 아래 <b>[📊 /usage]</b>를 열어 동기화하세요.</div>`;
 
-        const primaryBtn = isLim
-          ? `<button class="q-btn clear" onclick="clearQuotaCooldown('${escapeHtml(acc.id)}')">🟢 지금 해제</button>`
-          : `<button class="q-btn hit" onclick="startQuotaCooldown('${escapeHtml(acc.id)}')">🔴 ${hrs}시간 한도 시작</button>`;
+        const syncMeta = q && q.updated_at
+          ? `갱신: ${escapeHtml(formatRelativeTime(q.updated_at))}${q.source ? ' · ' + escapeHtml(formatSourceLabel(q.source)) : ''}`
+          : '동기화 대기 중';
 
-        const warnBtn = isLim
-          ? ''
-          : `<button class="q-btn warn-btn" onclick="toggleQuotaWarn('${escapeHtml(acc.id)}')">${isWarn ? '🟢 주의 해제' : '🟡 거의 다 참'}</button>`;
-
-        return `<div class="q-card ${stateCls}">` +
+        return `<div class="q-card ${eff.state}">` +
           `<div class="q-top">` +
-            `<div><div class="q-name">${escapeHtml(acc.name)} ${idxBadge}</div>` +
-            (acc.note ? `<div class="q-note">${escapeHtml(acc.note)}</div>` : '') +
-            `</div>` +
-            `<span class="q-pill ${stateCls}">${pillTxt}</span>` +
+            `<div><div class="q-name">${escapeHtml(acc.name)} ${planHtml}</div>` +
+            `<div class="q-note">${escapeHtml(acc.email)}</div></div>` +
+            `<span class="q-pill ${eff.state}">${pillMap[eff.state]}</span>` +
           `</div>` +
-          timerHtml +
+          metersHtml +
           `<div class="q-actions">` +
-            primaryBtn +
-            `<button class="q-btn" onclick="setCustomResetTime('${escapeHtml(acc.id)}')">⏰ 리셋 시각 지정</button>` +
-            warnBtn +
             `<a class="q-btn ext" href="${usageUrl}" target="_blank" rel="noopener">📊 /usage</a>` +
             `<a class="q-btn ext" href="${chatUrl}" target="_blank" rel="noopener">💬 챗 열기</a>` +
+            `<button class="q-btn" onclick="openManualQuotaForm('${escapeHtml(acc.email)}')">✏️ 직접 입력</button>` +
           `</div>` +
-          `<div class="q-footer">` +
-            `<span>기본 주기: ${hrs}시간</span>` +
-            `<div style="display:flex;gap:8px;">` +
-              `<button class="link-btn" onclick="editQuotaAccount('${escapeHtml(acc.id)}')">편집</button>` +
-              `<button class="link-btn danger" onclick="deleteQuotaAccount('${escapeHtml(acc.id)}')">삭제</button>` +
-            `</div>` +
-          `</div>` +
+          `<div class="q-footer"><span>${syncMeta}</span><span>이메일 화이트리스트 보호</span></div>` +
         `</div>`;
       }).join('');
     }
@@ -1162,33 +1115,9 @@
     function startQuotaTicker() {
       if (quotaTickInterval) clearInterval(quotaTickInterval);
       quotaTickInterval = setInterval(() => {
-        const expired = reconcileQuotaTimers(true);
-        if (expired) {
-          renderQuotaBoard();
-          return;
-        }
         updateQuotaBadge();
-        if (currentTab !== 'quota') return;
-        const now = Date.now();
-        const limitedArr = quotaAccounts.filter((a) => a.status === 'limited' && a.resetAt > now);
-        if (limitedArr.length) {
-          const soonest = limitedArr.slice().sort((a, b) => a.resetAt - b.resetAt)[0];
-          const nextEl = document.getElementById('qStatNext');
-          if (nextEl) nextEl.textContent = formatCountdown(soonest.resetAt - now);
-        }
-        for (const acc of limitedArr) {
-          const cdEl = document.querySelector(`[data-q-cd="${acc.id}"]`);
-          const barEl = document.querySelector(`[data-q-bar="${acc.id}"]`);
-          const remain = acc.resetAt - now;
-          if (cdEl) cdEl.textContent = formatCountdown(remain);
-          if (barEl) {
-            const hrs = acc.defaultHours || 5;
-            const total = Math.max(1000, acc.resetAt - (acc.startedAt || (acc.resetAt - hrs * 3600 * 1000)));
-            const pct = Math.min(100, Math.max(0, ((total - remain) / total) * 100));
-            barEl.style.width = `${pct.toFixed(1)}%`;
-          }
-        }
-      }, 1000);
+        if (currentTab === 'quota') renderQuotaBoard();
+      }, 15000);
     }
 
     function renderServerState() {
@@ -1655,8 +1584,8 @@
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        reconcileQuotaTimers(true);
-        renderQuotaBoard();
+        if (currentTab === 'quota') syncQuotaBoard(false);
+        else renderQuotaBoard();
         if (activePollSubId) {
           const active = getActiveProfile();
           if (active) checkStatusOnce(activePollSubId, active, 0);
@@ -1688,6 +1617,9 @@
       renderHistory();
       renderQuotaBoard();
       startQuotaTicker();
+      if (apiUrl && getActiveProfile()) {
+        syncQuotaBoard(false);
+      }
 
       if (sharedText) {
         switchTab('upload');
