@@ -1117,8 +1117,10 @@
       }).join('');
     }
 
+    let userscriptDetected = false;
+
     function isUserscriptInstalled() {
-      return !!(document.documentElement && document.documentElement.dataset && document.documentElement.dataset.haranUserscript);
+      return userscriptDetected || !!(document.documentElement && document.documentElement.getAttribute('data-haran-userscript'));
     }
 
     function updateMobileSweepBtn() {
@@ -1158,33 +1160,47 @@
       if (!isUserscriptInstalled()) {
         const box = document.getElementById('quotaBatchBanner');
         if (box) {
-          box.textContent = 'ℹ️ 폰 원클릭 순회 갱신은 안드로이드 Firefox + Tampermonkey 확장 환경에서 작동합니다.\n1) Firefox에서 Tampermonkey 설치\n2) 아래 [🦊 폰 스크립트 설치] 클릭\n3) Firefox에서 이 페이지를 열어 버튼을 누르면 4계정을 10초 만에 자동 순회합니다.';
+          box.textContent = 'ℹ️ 폰 원클릭 순회 갱신은 안드로이드 Firefox + Tampermonkey 확장 환경에서 작동합니다.\n1) Firefox에서 Tampermonkey 설치\n2) 아래 [🦊 폰 스크립트 설치] 클릭\n3) Firefox에서 이 페이지를 열어 버튼을 누르면 4계정을 자동 순회합니다.';
           box.classList.remove('hidden');
         }
         toast('Firefox + Tampermonkey 스크립트가 감지되지 않았습니다.');
         return;
       }
-      window.dispatchEvent(new CustomEvent('haran-start-mobile-batch', {
-        detail: {
-          apiUrl: apiUrl,
-          key: active.key,
-          emails: emails,
-          returnUrl: location.origin + location.pathname,
-        },
-      }));
+      window.postMessage(JSON.stringify({
+        type: 'HARAN_START_MOBILE_BATCH',
+        apiUrl: apiUrl,
+        key: active.key,
+        emails: emails,
+        returnUrl: location.origin + location.pathname,
+      }), location.origin);
     }
 
-    window.addEventListener('haran-userscript-ready', () => {
-      updateMobileSweepBtn();
-    });
-
-    window.addEventListener('haran-mobile-batch-done', (ev) => {
-      if (ev && ev.detail) {
-        showBatchResultBanner(ev.detail);
+    window.addEventListener('message', (ev) => {
+      if (ev.origin !== location.origin) return;
+      let msg = null;
+      try {
+        msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : null;
+      } catch (_) {
+        return;
+      }
+      if (!msg || !msg.type) return;
+      if (msg.type === 'HARAN_USERSCRIPT_READY') {
+        userscriptDetected = true;
+        updateMobileSweepBtn();
+      } else if (msg.type === 'HARAN_MOBILE_BATCH_DONE' && msg.summary) {
+        userscriptDetected = true;
+        updateMobileSweepBtn();
+        showBatchResultBanner(msg.summary);
         switchTab('quota');
         syncQuotaBoard(true);
       }
     });
+
+    // Ping userscript once on load in case it initialized before this listener
+    setTimeout(() => {
+      window.postMessage(JSON.stringify({ type: 'HARAN_PING_USERSCRIPT' }), location.origin);
+      updateMobileSweepBtn();
+    }, 300);
 
     function startQuotaTicker() {
       if (quotaTickInterval) clearInterval(quotaTickInterval);

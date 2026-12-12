@@ -1,10 +1,9 @@
 // ==UserScript==
 // @name         하란 Gemini 사용량 자동 동기화 (이메일 화이트리스트 + 원클릭 순회)
 // @namespace    https://gemini940911-lab.github.io/haran-uploader-pwa/
-// @version      1.1.0
+// @version      1.2.0
 // @description  Firefox Android / PC Tampermonkey에서 gemini.google.com/usage를 열거나 PWA 원클릭 버튼으로 등록된 4개 계정의 현재 사용량·주간 한도를 안전하게 자동 순회 동기화합니다.
-// @match        https://gemini.google.com/usage*
-// @match        https://gemini.google.com/u/*/usage*
+// @match        https://gemini.google.com/*
 // @match        https://gemini940911-lab.github.io/haran-uploader-pwa/*
 // @downloadURL  https://gemini940911-lab.github.io/haran-uploader-pwa/haran-gemini-usage-sync.user.js
 // @updateURL    https://gemini940911-lab.github.io/haran-uploader-pwa/haran-gemini-usage-sync.user.js
@@ -12,6 +11,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
 // @connect      script.google.com
 // @connect      script.googleusercontent.com
 // @run-at       document-idle
@@ -20,12 +20,13 @@
 (() => {
   'use strict';
 
-  const SCRIPT_VERSION = '1.1.0';
+  const SCRIPT_VERSION = '1.2.0';
   const EMAIL_RE = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
-  const MAX_WAIT_MS = 12000;
-  const POLL_MS = 600;
+  const MAX_WAIT_MS = 10000;
+  const POLL_MS = 500;
   const DEDUPE_MS = 90 * 1000;
   const BATCH_TTL_MS = 90 * 1000;
+  const REQ_TIMEOUT_MS = 10000;
   const PWA_HOST = 'gemini940911-lab.github.io';
   const DEFAULT_PWA_URL = 'https://gemini940911-lab.github.io/haran-uploader-pwa/';
 
@@ -72,16 +73,19 @@
       GM_xmlhttpRequest({
         method: 'POST',
         url: apiUrl,
+        timeout: REQ_TIMEOUT_MS,
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         data: JSON.stringify(payload),
         onload: (resp) => {
           try {
             resolve(JSON.parse(resp.responseText));
           } catch (_) {
-            reject(new Error('서버 응답이 JSON이 아닙니다.'));
+            reject(new Error('서버 응답 오류 (Code.gs 새 버전 재배포 확인)'));
           }
         },
         onerror: () => reject(new Error('네트워크 오류')),
+        ontimeout: () => reject(new Error('서버 응답 시간 초과 (10초)')),
+        onabort: () => reject(new Error('요청이 중단되었습니다')),
       });
     });
   }
@@ -110,9 +114,7 @@
       GM_setValue('haran_whitelist', wl);
       GM_setValue('haran_last_sent', {});
       alert(`✅ 연결 완료! 화이트리스트 ${wl.length}개 계정(${wl.join(', ')})만 자동 동기화됩니다.`);
-      if (location.hostname === 'gemini.google.com') {
-        attemptSingleScrapeAndSync(true);
-      }
+      if (isUsagePath()) attemptSingleScrapeAndSync(true);
     } catch (err) {
       alert('❌ 연결 오류: ' + err.message);
     }
@@ -135,6 +137,10 @@
     location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(cleanQueue[0])}`;
   }
 
+  function isUsagePath() {
+    return location.hostname === 'gemini.google.com' && /\/usage(\b|\/|\?|#|$)/.test(location.pathname);
+  }
+
   if (typeof GM_registerMenuCommand === 'function') {
     GM_registerMenuCommand('⚙️ 하란 연결 설정 (PWA 링크 붙여넣기)', configureViaPrompt);
     GM_registerMenuCommand('⚡ 4계정 원클릭 순회 갱신 시작', () => {
@@ -151,12 +157,11 @@
   }
 
   /* ============================================================================
-   * A. 하란 업로더 PWA 페이지 브리지 (자동 설정 연동 + 원클릭 순회 시작)
+   * A. 하란 업로더 PWA 페이지 브리지 (Firefox Xray-safe postMessage 통신)
    * ============================================================================ */
   if (location.hostname === PWA_HOST) {
-    document.documentElement.dataset.haranUserscript = SCRIPT_VERSION;
+    document.documentElement.setAttribute('data-haran-userscript', SCRIPT_VERSION);
 
-    // Auto-import apiUrl & key from PWA's own localStorage so zero manual setup is needed in Firefox!
     const syncConfigFromPwaStorage = () => {
       try {
         const apiUrl = (localStorage.getItem('haran_pwa_api_url_v1') || '').trim();
@@ -179,41 +184,76 @@
 
     syncConfigFromPwaStorage();
 
-    // Deliver last batch summary back to PWA UI if present
+    // Deliver last batch summary back to PWA UI via JSON postMessage (Firefox Xray-safe)
     const lastSummary = GM_getValue('haran_last_batch_summary', null);
-    if (lastSummary && lastSummary.finishedAt && (Date.now() - lastSummary.finishedAt) < 60000) {
+    if (lastSummary && lastSummary.finishedAt && (Date.now() - lastSummary.finishedAt) < 90000) {
       GM_setValue('haran_last_batch_summary', null);
-      window.dispatchEvent(new CustomEvent('haran-mobile-batch-done', { detail: lastSummary }));
+      setTimeout(() => {
+        window.postMessage(JSON.stringify({ type: 'HARAN_MOBILE_BATCH_DONE', summary: lastSummary }), location.origin);
+      }, 250);
     }
 
-    // Listen for PWA's 1-click sweep button
-    window.addEventListener('haran-start-mobile-batch', (ev) => {
-      const detail = (ev && ev.detail) || {};
-      const apiUrl = String(detail.apiUrl || '').trim();
-      const key = String(detail.key || '').trim();
-      const emails = Array.isArray(detail.emails) ? detail.emails : [];
-      const returnUrl = String(detail.returnUrl || (location.origin + location.pathname));
-      if (apiUrl && key) {
-        GM_setValue('haran_api_url', apiUrl);
-        GM_setValue('haran_web_key', key);
+    window.addEventListener('message', (ev) => {
+      if (ev.origin !== location.origin) return;
+      let msg = null;
+      try {
+        msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : null;
+      } catch (_) {
+        return;
       }
-      if (emails.length) {
-        const wl = emails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean);
-        GM_setValue('haran_whitelist', wl);
-        startBatchNavigation(wl, returnUrl);
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'HARAN_PING_USERSCRIPT') {
+        window.postMessage(JSON.stringify({ type: 'HARAN_USERSCRIPT_READY', version: SCRIPT_VERSION }), location.origin);
+        return;
+      }
+
+      if (msg.type === 'HARAN_START_MOBILE_BATCH') {
+        const apiUrl = String(msg.apiUrl || '').trim();
+        const key = String(msg.key || '').trim();
+        const emails = Array.isArray(msg.emails) ? msg.emails : [];
+        const returnUrl = String(msg.returnUrl || (location.origin + location.pathname));
+        if (apiUrl && key) {
+          GM_setValue('haran_api_url', apiUrl);
+          GM_setValue('haran_web_key', key);
+        }
+        if (emails.length) {
+          const wl = emails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean);
+          GM_setValue('haran_whitelist', wl);
+          startBatchNavigation(wl, returnUrl);
+        }
       }
     });
 
-    // Notify PWA immediately that userscript is active
-    window.dispatchEvent(new CustomEvent('haran-userscript-ready', { detail: { version: SCRIPT_VERSION } }));
+    window.postMessage(JSON.stringify({ type: 'HARAN_USERSCRIPT_READY', version: SCRIPT_VERSION }), location.origin);
     return;
   }
 
   /* ============================================================================
-   * B. gemini.google.com/usage 파서 · 이메일 검증 · 단일/순회 자동 동기화
+   * B. gemini.google.com/usage 파서 · 실제 로그인 이메일 감지 · 단일/순회 동기화
    * ============================================================================ */
 
   function detectRealLoggedInEmail() {
+    // 1) Most reliable on BOTH desktop and mobile: Google WIZ_global_data.oPEP7c
+    try {
+      const win = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+      const wiz = win && win.WIZ_global_data;
+      if (wiz && typeof wiz === 'object') {
+        if (typeof wiz.oPEP7c === 'string') {
+          const m = wiz.oPEP7c.match(EMAIL_RE);
+          if (m) return m[1].toLowerCase();
+        }
+        for (const k of Object.keys(wiz)) {
+          const v = wiz[k];
+          if (typeof v === 'string' && v.includes('@') && v.length < 120) {
+            const m = v.match(EMAIL_RE);
+            if (m && !m[1].endsWith('.googleusercontent.com')) return m[1].toLowerCase();
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 2) DOM account avatar / aria-label (desktop & some mobile views)
     const selectors = [
       'a[aria-label*="Google"][aria-label*="@"]',
       'button[aria-label*="Google"][aria-label*="@"]',
@@ -235,16 +275,21 @@
       }
     }
 
+    // 3) Embedded script text scan (handles both plain @ and escaped \u0040 / \x40)
     try {
       const scripts = document.scripts || [];
       for (let i = 0; i < scripts.length; i++) {
         const txt = scripts[i].textContent || '';
-        if (!txt || txt.indexOf('oPEP7c') === -1) continue;
-        const m = txt.match(/"oPEP7c"\s*:\s*"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})"/);
-        if (m) return m[1].toLowerCase();
+        if (!txt) continue;
+        if (txt.indexOf('oPEP7c') !== -1) {
+          const norm = txt.replace(/\\u0040|\\x40/gi, '@');
+          const m = norm.match(/"oPEP7c"\s*:\s*"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})"/);
+          if (m) return m[1].toLowerCase();
+        }
       }
     } catch (_) {}
 
+    // 4) Fallback ONLY if none of the above yielded an email: ?authuser=email
     try {
       const auth = (new URLSearchParams(location.search).get('authuser') || '').trim();
       const m = auth.match(EMAIL_RE);
@@ -471,13 +516,13 @@
       GM_setValue('haran_last_sent', nextSent);
       return { ok: true, synced: true };
     }
-    return { ok: false, ignored: !!(res && res.ignored) };
+    return { ok: false, ignored: !!(res && res.ignored), error: (res && res.error) || '저장 실패' };
   }
 
   let runningSync = false;
 
   async function attemptSingleScrapeAndSync(force) {
-    if (runningSync) return true;
+    if (!isUsagePath() || runningSync) return true;
     const cfg = getCfg();
     if (!cfg.apiUrl || !cfg.key) return true;
 
@@ -510,10 +555,10 @@
     if (nextIdx < batch.queue.length) {
       const nextBatch = { ...batch, index: nextIdx, results, startedAt: Date.now() };
       setBatch(nextBatch);
-      showBatchBanner(`⚡ 하란 순회 갱신 (${nextIdx}/${batch.queue.length}) · 다음 계정 이동 중...`, batch.returnUrl);
+      showBatchBanner(`⚡ 하란 순회 (${nextIdx}/${batch.queue.length}) · 다음 계정 이동 중...`, batch.returnUrl);
       setTimeout(() => {
         location.href = `https://gemini.google.com/usage?authuser=${encodeURIComponent(batch.queue[nextIdx])}`;
-      }, 350);
+      }, 300);
     } else {
       setBatch(null);
       GM_setValue('haran_last_batch_summary', {
@@ -525,7 +570,7 @@
       const sep = back.includes('#') ? '' : '#quota_synced=1';
       setTimeout(() => {
         location.href = back + sep;
-      }, 450);
+      }, 350);
     }
   }
 
@@ -534,7 +579,7 @@
     const expectedEmail = batch.queue[batch.index];
     const stepNo = batch.index + 1;
     const total = batch.queue.length;
-    showBatchBanner(`⚡ 하란 순회 갱신 (${stepNo}/${total}) · ${expectedEmail.split('@')[0]} 읽는 중...`, batch.returnUrl);
+    showBatchBanner(`⚡ 하란 순회 (${stepNo}/${total}) · ${expectedEmail.split('@')[0]} 화면 대기 중...`, batch.returnUrl);
 
     const startTs = Date.now();
     let handled = false;
@@ -543,26 +588,34 @@
       const usage = parseUsagePage();
       const actualEmail = detectRealLoggedInEmail();
 
+      if (usage && !actualEmail) {
+        showBatchBanner(`⚡ 하란 순회 (${stepNo}/${total}) · 숫자 인식됨, 로그인 계정 확인 중...`, batch.returnUrl);
+      }
+
       if (usage && actualEmail) {
         handled = true;
         clearInterval(timer);
+        showBatchBanner(`⚡ 하란 순회 (${stepNo}/${total}) · ${actualEmail.split('@')[0]} 서버 저장 중...`, batch.returnUrl);
         try {
           if (actualEmail === expectedEmail) {
-            await pushQuotaToServer(cfg, expectedEmail, usage, true);
-            advanceBatch(batch, {
-              email: expectedEmail,
-              status: 'synced',
-              detail: `현재 ${usage.current_pct ?? '-'}% · 주간 ${usage.weekly_pct ?? '-'}%`,
-            });
+            const r = await pushQuotaToServer(cfg, expectedEmail, usage, true);
+            if (r.ok) {
+              advanceBatch(batch, {
+                email: expectedEmail,
+                status: 'synced',
+                detail: `현재 ${usage.current_pct ?? '-'}% · 주간 ${usage.weekly_pct ?? '-'}%`,
+              });
+            } else {
+              advanceBatch(batch, { email: expectedEmail, status: 'error', detail: r.error || '서버 저장 실패' });
+            }
           } else {
-            // Redirected to another account -> never overwrite expectedEmail!
             if (Array.isArray(cfg.whitelist) && cfg.whitelist.includes(actualEmail)) {
               await pushQuotaToServer(cfg, actualEmail, usage, false);
             }
             advanceBatch(batch, {
               email: expectedEmail,
               status: 'not_signed_in',
-              detail: `Firefox 미로그인 (${actualEmail.split('@')[0]}로 열림 · 보호됨)`,
+              detail: `미로그인 (${actualEmail.split('@')[0]}로 열림 · 보호됨)`,
             });
           }
         } catch (err) {
@@ -574,16 +627,19 @@
       if (Date.now() - startTs > MAX_WAIT_MS) {
         handled = true;
         clearInterval(timer);
-        advanceBatch(batch, { email: expectedEmail, status: 'timeout', detail: '응답 시간 초과' });
+        const reason = !usage ? '사용량 화면 미표시' : '로그인 이메일 미감지';
+        advanceBatch(batch, { email: expectedEmail, status: 'timeout', detail: `시간 초과 (${reason})` });
       }
     }, POLL_MS);
   }
 
-  // Entry point on gemini.google.com/usage
-  const activeBatch = getBatch();
-  if (activeBatch) {
-    runBatchStep(activeBatch);
-  } else {
+  function startOnGemini() {
+    if (!isUsagePath()) return;
+    const activeBatch = getBatch();
+    if (activeBatch) {
+      runBatchStep(activeBatch);
+      return;
+    }
     const startTs = Date.now();
     const timer = setInterval(async () => {
       const done = await attemptSingleScrapeAndSync(false);
@@ -592,4 +648,6 @@
       }
     }, POLL_MS);
   }
+
+  startOnGemini();
 })();
