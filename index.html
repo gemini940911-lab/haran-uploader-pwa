@@ -992,7 +992,7 @@
         <div class="s-mode-row">
           <div class="s-mode-pills">
             <button id="sModeCardsBtn" class="s-subbtn active" onclick="setSearchSubMode('cards')">📄 카드 검색</button>
-            <button id="sModeClustersBtn" class="s-subbtn" onclick="setSearchSubMode('clusters')">🗂️ 220 클러스터 탐색</button>
+            <button id="sModeClustersBtn" class="s-subbtn" onclick="setSearchSubMode('clusters')">🗂️ 클러스터 탐색</button>
           </div>
           <span style="font-size:0.73rem;color:var(--muted);">Enter: 검색 · 0.02초 로컬 실행</span>
         </div>
@@ -2351,6 +2351,8 @@
           setSearchSetupBanner('⚠️ Apps Script(Code.gs)가 아직 v5(정본 검색 지원)로 배포되지 않았습니다. 주인장님께서 최신 Code.gs를 붙여넣고 [새 버전 배포]하면 바로 작동합니다.');
         } else if (manualTrigger || !searchEngine) {
           setSearchSetupBanner('⚠️ 인덱스 동기화 오류: ' + msg);
+        } else {
+          setSearchSetupBanner('⚠️ 최신 정본 자동 확인 실패 (캐시된 이전 인덱스로 검색 중): 우측 [🔄 최신화]를 눌러 갱신해 주세요. (' + msg + ')');
         }
         if (manualTrigger) toast('❌ ' + msg);
         return false;
@@ -2434,8 +2436,9 @@
           terms = res.terms || [];
           const scoreMap = Object.create(null);
           for (const mc of res.matchedClusters) scoreMap[mc.id] = mc.score;
+          const compactQ = rawQ.toLowerCase().replace(/\s+/g, '');
           clusters = clusters
-            .filter((c) => scoreMap[c.id] || c._allLow.includes(rawQ.toLowerCase()))
+            .filter((c) => scoreMap[c.id] || c._allLow.includes(rawQ.toLowerCase()) || (c._allCompact && c._allCompact.includes(compactQ)))
             .slice()
             .sort((a, b) => (scoreMap[b.id] || 0) - (scoreMap[a.id] || 0));
         }

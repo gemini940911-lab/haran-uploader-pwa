@@ -337,6 +337,20 @@
         addVar(stemmed.slice(0, -1));
       }
 
+      // Common Korean loanword / spelling variant pairs
+      if (stemmed.includes('에로티즘')) {
+        addVar(stemmed.replace(/에로티즘/g, '에로티시즘'));
+      } else if (stemmed.includes('에로티시즘')) {
+        addVar(stemmed.replace(/에로티시즘/g, '에로티즘'));
+      }
+
+      // Strip leading "하란" prefix on fused compounds like "하란에로티시즘" -> "에로티시즘"
+      if (stemmed.startsWith('하란') && stemmed.length >= 5) {
+        const sub = stemmed.slice(2);
+        addVar(sub);
+        if (sub.includes('에로티즘')) addVar(sub.replace(/에로티즘/g, '에로티시즘'));
+      }
+
       if (groupVariants.length) {
         groupPrimarySeen.add(stemmed);
         termGroups.push({ primary: stemmed, variants: groupVariants });
@@ -365,12 +379,23 @@
       }
     }
 
+    // Drop ultra-broad "하란" token when at least one more specific term exists
+    // (normalizedRaw still preserves phrases like "하란 에로티시즘" for exact cluster matching)
+    const hasSpecificTerm = termGroups.some((g) => g.primary !== '하란');
+    const finalGroups = hasSpecificTerm
+      ? termGroups.filter((g) => g.primary !== '하란')
+      : termGroups;
+    const finalTerms = hasSpecificTerm
+      ? terms.filter((t) => t !== '하란')
+      : terms;
+
     return {
       raw,
       normalizedRaw: raw.toLowerCase(),
+      compactRaw: raw.toLowerCase().replace(/\s+/g, ''),
       explicitIds,
-      terms,
-      termGroups,
+      terms: finalTerms,
+      termGroups: finalGroups,
       softTerms,
     };
   }
@@ -472,8 +497,10 @@
         summary: cl.summary || '',
         _titleLow: (cl.title || '').toLowerCase(),
         _aliasLows: aliasArr.map((a) => String(a).toLowerCase()),
+        _aliasCompacts: aliasArr.map((a) => String(a).toLowerCase().replace(/\s+/g, '')),
         _sumLow: (cl.summary || '').toLowerCase(),
         _allLow: [cl.id || '', cl.title || '', aliasArr.join(' '), cl.summary || ''].join(' ').toLowerCase(),
+        _allCompact: [cl.id || '', cl.title || '', aliasArr.join(' '), cl.summary || ''].join('').toLowerCase().replace(/\s+/g, ''),
       };
       clusterById[prep.id] = prep;
       return prep;
@@ -523,7 +550,7 @@
       const ownerFilter = options.owner && options.owner !== 'ALL' ? String(options.owner).padStart(2, '0') : '';
       const limit = options.limit || 80;
       const parsed = extractQueryTerms(rawQuery);
-      const { explicitIds, terms, termGroups, softTerms, normalizedRaw } = parsed;
+      const { explicitIds, terms, termGroups, softTerms, normalizedRaw, compactRaw } = parsed;
 
       if (!explicitIds.length && !terms.length && !softTerms.length) {
         return {
@@ -556,11 +583,18 @@
         let cScore = 0;
         let distinctHits = 0;
 
-        // Strong exact phrase match on cluster aliases (e.g. "일본계 안주인", "일본의 미", "부르봉-히메지오카")
-        for (const al of cl._aliasLows) {
-          if (al.length >= 4 && normalizedRaw.includes(al)) {
+        // Strong exact phrase match on cluster aliases (space-tolerant: "하란에로티시즘" == "하란 에로티시즘")
+        let phraseMatched = false;
+        for (let ai = 0; ai < cl._aliasLows.length; ai++) {
+          const al = cl._aliasLows[ai];
+          const alc = cl._aliasCompacts[ai];
+          if ((al.length >= 4 && normalizedRaw.includes(al)) || (alc.length >= 4 && compactRaw.includes(alc))) {
             cScore += 18;
+            phraseMatched = true;
           }
+        }
+        if (phraseMatched && distinctHits === 0) {
+          distinctHits = 1;
         }
         for (const grp of termGroups) {
           let bestGroupScore = 0;
@@ -609,11 +643,15 @@
         const norm = Math.max(0.35, mc.score / topClusterScore);
         // Only boost if cluster matches meaningfully
         if (mc.score < 16) continue;
-        for (const hid of mc.cluster.primary_hscs) {
-          clusterBoost[hid] = Math.max(clusterBoost[hid] || 0, 18 * norm);
+        for (let pi = 0; pi < mc.cluster.primary_hscs.length; pi++) {
+          const hid = mc.cluster.primary_hscs[pi];
+          const primaryWeight = Math.max(15.2, 20 - Math.min(pi, 12) * 0.4);
+          clusterBoost[hid] = Math.max(clusterBoost[hid] || 0, primaryWeight * norm);
         }
-        for (const hid of mc.cluster.guard_hscs) {
-          clusterBoost[hid] = Math.max(clusterBoost[hid] || 0, 14 * norm);
+        for (let gi = 0; gi < mc.cluster.guard_hscs.length; gi++) {
+          const hid = mc.cluster.guard_hscs[gi];
+          const guardWeight = Math.max(13.0, 14.5 - Math.min(gi, 6) * 0.25);
+          clusterBoost[hid] = Math.max(clusterBoost[hid] || 0, guardWeight * norm);
         }
       }
 
