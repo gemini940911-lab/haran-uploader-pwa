@@ -1056,6 +1056,47 @@
           <button class="btn btn-secondary" onclick="togglePackPreview()">👁️ 미리보기</button>
           <button class="btn btn-secondary" onclick="openGeminiForPack()">💬 Gemini 열기</button>
         </div>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);">
+          <div class="section-title" style="margin-bottom:8px;">
+            <span>🎨 ChatGPT 화방용 Visual Packet (무검열 DNA 기계 조립)</span>
+          </div>
+          <div class="s-opt-grid">
+            <div>
+              <label for="packVisualCluster">화풍 (Cluster 1~11)</label>
+              <select id="packVisualCluster" class="s-select" onchange="onVisualClusterChanged()"></select>
+            </div>
+            <div>
+              <label for="packVisualBodyMode">얼굴·체형 DNA</label>
+              <select id="packVisualBodyMode" class="s-select">
+                <option value="FEMALE_UNREAL_STANDARD">여성 표준 미형 · 9등신</option>
+                <option value="FEMALE_UNREAL_EXTREME_GLAMOUR">여성 극단 관능 · 글래머</option>
+                <option value="MALE_UNREAL_ARISTOCRAT">남성 초현실 귀족 · 9등신</option>
+                <option value="NONE">미적용 (건축·기물·미성년)</option>
+              </select>
+            </div>
+            <div>
+              <label for="packVisualAsOf">시점 잠금 (AS_OF)</label>
+              <input type="text" id="packVisualAsOf" placeholder="예: 1874" style="padding:8px 10px;font-size:0.8rem;">
+            </div>
+            <div>
+              <label for="packVisualAnchor">참조 앵커 ID</label>
+              <input type="text" id="packVisualAnchor" placeholder="예: IMG_073" style="padding:8px 10px;font-size:0.8rem;">
+            </div>
+          </div>
+          <label class="check-row" style="margin-top:4px;">
+            <input type="checkbox" id="packVisualUseMaster">
+            앵커 없이 Master Base 사용 (미체크 시 Compact Style)
+          </label>
+          <label class="check-row" style="margin-top:6px;">
+            <input type="checkbox" id="packVisualDesignSheet">
+            설정시트(멀티패널) 애드온 포함
+          </label>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-primary" style="background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;" onclick="copyVisualPacket()">🎨 Visual Packet 복사 (화방용)</button>
+            <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="openChatGptForPack()">🤖 ChatGPT 열기</button>
+          </div>
+        </div>
         <pre id="packPreviewBox" class="s-preview-pre hidden"></pre>
       </div>
     </div><!-- /panelSearch -->
@@ -1138,6 +1179,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="./visual_dna_presets.js"></script>
   <script src="./canon_search.js"></script>
   <script>
     const LS_API_URL = 'haran_pwa_api_url_v1';
@@ -2092,27 +2134,35 @@
         renderProfiles();
 
         if (r.status === 'completed' && r.ok) {
-          const parts = [`✅ 반영 완료! (${escapeHtml(r.patch_id || subId)})`];
+          const warns = Array.isArray(r.warnings) ? r.warnings.filter(Boolean) : [];
+          const headLine = warns.length
+            ? `⚠️ 정본 반영 완료 (후속 동기화 경고 ${warns.length}건) (${escapeHtml(r.patch_id || subId)})`
+            : `✅ 반영 완료! (${escapeHtml(r.patch_id || subId)})`;
+          const parts = [headLine];
           parts.push(`• 제출자: ${escapeHtml(r.submitter_name || profile.name)} (${escapeHtml(r.submitter_email || profile.email)})`);
           if (r.summary) parts.push(`• 요약: ${escapeHtml(r.summary)}`);
           if (r.created_ids && r.created_ids.length) parts.push(`• 신규 발급: ${escapeHtml(r.created_ids.join(', '))}`);
           if (r.modified_ids && r.modified_ids.length) parts.push(`• 수정 항목: ${escapeHtml(r.modified_ids.join(', '))}`);
+          if (warns.length) {
+            parts.push(`\n⚠️ 동기화 경고:\n  - ${warns.map(escapeHtml).join('\n  - ')}`);
+          }
           if (r.changed_drive_files && r.changed_drive_files.length) {
             parts.push(`\n🔄 NotebookLM에서 [동기화]할 파일:\n  - ${r.changed_drive_files.map(escapeHtml).join('\n  - ')}`);
           }
           if (r.commit_url) {
             parts.push(`\n🔗 <a href="${escapeHtml(r.commit_url)}" target="_blank">GitHub 커밋 보기 (1클릭 롤백 가능)</a>`);
           }
-          showStatus(parts.join('\n'), 'ok');
+          showStatus(parts.join('\n'), warns.length ? 'warn' : 'ok');
           document.getElementById('patchInput').value = '';
           runPreflight();
+          const histSummaryBase = r.summary || '반영 완료';
           saveHistoryItem({
             subId,
             patchId: r.patch_id || subId,
             name: r.submitter_name || profile.name,
             email: profile.email,
             status: 'completed',
-            summary: r.summary || '반영 완료',
+            summary: warns.length ? `[경고 ${warns.length}건] ${histSummaryBase}` : histSummaryBase,
             commitUrl: r.commit_url || '',
             time: new Date().toLocaleTimeString('ko-KR'),
           });
@@ -2785,8 +2835,94 @@
       window.open(url, '_blank', 'noopener');
     }
 
+    function openChatGptForPack() {
+      window.open('https://chatgpt.com/', '_blank', 'noopener');
+    }
+
+    function initVisualPacketControls() {
+      const clSel = document.getElementById('packVisualCluster');
+      const bodySel = document.getElementById('packVisualBodyMode');
+      if (!clSel || !window.HaranVisualDnaPresets) return;
+      const clusters = window.HaranVisualDnaPresets.CLUSTERS || [];
+      clSel.innerHTML = clusters.map((c) => {
+        const selected = c.id === 'CL_03' ? ' selected' : '';
+        return `<option value="${escapeHtml(c.id)}"${selected}>Cluster ${c.num} · ${escapeHtml(c.nameKo)}</option>`;
+      }).join('');
+      if (bodySel) {
+        const defCl = window.HaranVisualDnaPresets.getCluster(clSel.value || 'CL_03');
+        if (defCl && defCl.defaultBodyMode) bodySel.value = defCl.defaultBodyMode;
+      }
+    }
+
+    function onVisualClusterChanged() {
+      const clSel = document.getElementById('packVisualCluster');
+      const bodySel = document.getElementById('packVisualBodyMode');
+      if (!clSel || !bodySel || !window.HaranVisualDnaPresets) return;
+      const cl = window.HaranVisualDnaPresets.getCluster(clSel.value);
+      if (cl && cl.defaultBodyMode) {
+        bodySel.value = cl.defaultBodyMode;
+      }
+    }
+
+    function buildCurrentVisualPacket() {
+      if (!searchEngine || !packSeeds.length) return null;
+      const query = document.getElementById('searchInput').value.trim();
+      const hopMode = document.getElementById('packHopMode').value || 'critical';
+      const maxTotal = Math.min(parseInt(document.getElementById('packMaxTotal').value, 10) || 12, 20);
+      const includeHardGates = document.getElementById('packIncludeGates').checked;
+      const clusterId = (document.getElementById('packVisualCluster') || {}).value || 'CL_03';
+      const bodyMode = (document.getElementById('packVisualBodyMode') || {}).value || 'FEMALE_UNREAL_STANDARD';
+      const asOf = ((document.getElementById('packVisualAsOf') || {}).value || '').trim();
+      const anchorNote = ((document.getElementById('packVisualAnchor') || {}).value || '').trim();
+      const useMasterBase = !!((document.getElementById('packVisualUseMaster') || {}).checked);
+      const includeDesignSheet = !!((document.getElementById('packVisualDesignSheet') || {}).checked);
+      const builtAt = searchMeta && searchMeta.built_at ? String(searchMeta.built_at) : '';
+      return searchEngine.buildVisualPacket(packSeeds, {
+        query,
+        hopMode,
+        maxTotal,
+        includeHardGates,
+        clusterId,
+        bodyMode,
+        asOf,
+        anchorNote,
+        useMasterBase,
+        includeDesignSheet,
+        builtAt,
+        styleCatalog: window.HaranVisualDnaPresets,
+      });
+    }
+
+    async function copyVisualPacket() {
+      if (!searchEngine) {
+        const ok = await syncSearchIndex(true, true);
+        if (!ok || !searchEngine) return;
+      }
+      if (!packSeeds.length) {
+        const rawQ = document.getElementById('searchInput').value.trim();
+        if (rawQ) autoFillSeedsFromSearch();
+      }
+      const vp = buildCurrentVisualPacket();
+      if (!vp || !vp.orderedIds.length) {
+        toast('먼저 검색어를 입력하거나 의상·인물 카드를 담아 주세요.');
+        return;
+      }
+      const pre = document.getElementById('packPreviewBox');
+      if (previewOpen && pre) {
+        pre.textContent = vp.markdown;
+      }
+      const kb = (vp.bytes / 1024).toFixed(1);
+      try {
+        await navigator.clipboard.writeText(vp.markdown);
+        toast(`🎨 Visual Packet 복사 완료! (${vp.clusterId} · ${vp.bodyMode} · ${vp.orderedIds.length}장, ${kb} KB)`);
+      } catch (_) {
+        window.prompt('아래 Visual Packet을 전체 복사(Ctrl+A, Ctrl+C)하세요:', vp.markdown.slice(0, 4000));
+      }
+    }
+
     (async function init() {
       loadStorage();
+      initVisualPacketControls();
 
       // Handle URL params: ?api=... & ?k=... & Android Share Target (?shared_text=...)
       const params = new URLSearchParams(location.search);

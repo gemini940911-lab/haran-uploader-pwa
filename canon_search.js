@@ -189,6 +189,7 @@
     }
 
     const useRaw = !supportsGzipStream();
+    const pendingWrites = Object.create(null);
     for (let i = 0; i < needed.length; i++) {
       const k = needed[i];
       const sInfo = serverShards[k] || {};
@@ -216,15 +217,18 @@
       } else {
         throw new Error(`샤드 ${k} 데이터 형식이 비어 있습니다.`);
       }
-      const record = {
+      pendingWrites[k] = {
         sha256: res.sha256 || sInfo.sha256 || '',
         data: parsedData,
         saved_at: Date.now(),
       };
-      cachedShards[k] = record;
-      await idbPut(`shard:${k}`, record);
     }
 
+    // Commit shards and meta only after every shard succeeded to avoid mixed old/new state
+    for (const k of needed) {
+      await idbPut(`shard:${k}`, pendingWrites[k]);
+      cachedShards[k] = pendingWrites[k];
+    }
     await idbPut('meta', serverMeta);
     onProgress({ phase: 'done', step: needed.length, total: needed.length, label: '동기화 완료!' });
 
@@ -1038,6 +1042,161 @@
       };
     }
 
+    function buildVisualPacket(seedIds, opts) {
+      const options = opts || {};
+      const query = String(options.query || '').trim();
+      const hopMode = options.hopMode || 'critical';
+      const maxTotal = options.maxTotal || 12;
+      const includeHardGates = options.includeHardGates !== false;
+      const asOf = String(options.asOf || '').trim();
+      const useMasterBase = !!options.useMasterBase;
+      const includeDesignSheet = !!options.includeDesignSheet;
+      const anchorNote = String(options.anchorNote || '').trim();
+      const builtAt = String(options.builtAt || '').trim();
+
+      let catalog = options.styleCatalog || (typeof globalThis !== 'undefined' ? globalThis.HaranVisualDnaPresets : null);
+      if (!catalog && typeof require === 'function') {
+        try { catalog = require('./visual_dna_presets.js'); } catch (_) {}
+      }
+
+      const requestedClusterId = String(options.clusterId || 'CL_03').trim().toUpperCase();
+      const cluster = catalog && typeof catalog.getCluster === 'function'
+        ? catalog.getCluster(requestedClusterId)
+        : null;
+      const clusterId = cluster ? cluster.id : requestedClusterId;
+
+      const requestedBodyMode = options.bodyMode
+        ? String(options.bodyMode).trim().toUpperCase()
+        : (cluster && cluster.defaultBodyMode) || 'FEMALE_UNREAL_STANDARD';
+      const bodyPreset = catalog && typeof catalog.getBodyPreset === 'function'
+        ? catalog.getBodyPreset(requestedBodyMode)
+        : null;
+      const bodyMode = bodyPreset ? bodyPreset.id : requestedBodyMode;
+
+      const expanded = expandPackIds(seedIds, {
+        query,
+        hopMode,
+        maxTotal,
+        includeHardGates,
+      });
+
+      const counts = { seed: 0, hard_gate: 0, '1hop_critical': 0, '1hop_rel': 0 };
+      for (const id of expanded.orderedIds) {
+        counts[expanded.provenance[id]] = (counts[expanded.provenance[id]] || 0) + 1;
+      }
+
+      const titleLabel = query ? query.replace(/\s+/g, ' ').slice(0, 70) : expanded.orderedIds.slice(0, 4).join(', ');
+      const lines = [
+        '=== HARAN VISUAL PACKET V1 (UNCENSORED MECHANICAL ASSEMBLY) ===',
+        cluster ? `CLUSTER: ${cluster.id} (${cluster.code} — ${cluster.nameKo})` : `CLUSTER: ${clusterId}`,
+        `FACE_BODY_DNA: ${bodyMode}`,
+        `AS_OF: ${asOf || 'UNSPECIFIED (preserve card-local PERIOD & MODALITY)'}`,
+        `ANCHOR_REF: ${anchorNote || (cluster && cluster.anchors && cluster.anchors.length ? 'Cluster anchors available: ' + cluster.anchors.join(', ') : 'NONE')}`,
+        `CANON_SNAPSHOT: ${builtAt || 'PWA_LOCAL_SHARD'}`,
+        `CARDS_INCLUDED: ${expanded.orderedIds.length}`,
+        '',
+        '[AESTHETIC & RENDERING LOCK]',
+        '- Keep the Style DNA and Face/Body DNA below 100% intact for facial beauty, body proportions, glamour/sensuality, lighting, skin finish, and anti-realism.',
+        '- Enforce exact garment structure, closure axis, color palette, symbols, and MUST NOT constraints from the Canon cards below.',
+        '- Do NOT allow generic sample fabric colors or brocade density in the Style Block to overwrite explicitly specified Canon garment colors or low-contrast restraint.',
+        includeDesignSheet
+          ? '- Render as a multi-panel design turnaround sheet matching the Design Sheet Add-on.'
+          : '- Generate ONE complete single scene/portrait image (no split-screen turnaround sheets unless explicitly requested).',
+        '',
+      ];
+
+      if (cluster) {
+        lines.push(`[STYLE DNA — Cluster ${cluster.num} (${cluster.nameKo} / ${cluster.code})]`);
+        if (useMasterBase && cluster.masterBase) {
+          lines.push(cluster.masterBase.replace(/\{SUBJECT\}/g, titleLabel || 'the Haran character described below'));
+        } else if (cluster.compactStyle) {
+          lines.push(cluster.compactStyle);
+        }
+        if (includeDesignSheet && cluster.designSheetAddon) {
+          lines.push('');
+          lines.push(cluster.designSheetAddon);
+        }
+        lines.push('');
+      }
+
+      if (bodyPreset && bodyPreset.prompt) {
+        lines.push('[FACE & BODY OVERRIDE]');
+        lines.push(bodyPreset.prompt);
+        lines.push('');
+      }
+
+      const negParts = [];
+      if (cluster && cluster.negative) negParts.push(cluster.negative);
+      if (bodyPreset && bodyPreset.prompt && catalog && catalog.FACE_BODY_NEGATIVE) {
+        negParts.push(catalog.FACE_BODY_NEGATIVE);
+      }
+      if (negParts.length) {
+        lines.push('[ANTI-REALISM NEGATIVE LOCK]');
+        lines.push(negParts.join(', '));
+        lines.push('');
+      }
+
+      lines.push('[UNCONDITIONAL HARD GATES]');
+      lines.push('- LOCAL_VISUAL_STRATEGY = LOCAL_ONLY: Never copy or bleed one garment/artifact\'s palette, exposure strategy, brocade density, or symbolic motif onto another garment/person.');
+      lines.push('- CURRENT_PERSON_VS_CULTURAL_IDEAL: Distinguish an individual\'s specific wardrobe design from a general cultural norm.');
+      lines.push('- MODALITY_SEPARATION: Distinguish design confirmed vs physical fabrication vs actual wearing occurrence; OPEN elements are cut-local staging only.');
+      lines.push('- NO_UNGROUNDED_OTL_IMPORT: Do not auto-import OTL late-Joseon, Qing, Meiji Japan, or generic Western garment/prop clichés unless explicitly grounded in canon.');
+      if (asOf) {
+        lines.push(`- AS_OF_TEMPORAL_LOCK (${asOf}): Do not depict post-${asOf} status, titles, marriages, events, or props.`);
+      }
+      for (const g of expanded.triggeredGates || []) {
+        if (String(g.name || '').includes('LOCAL_VISUAL_STRATEGY')) continue;
+        const gIds = (g.guard_ids || []).length ? ` (${g.guard_ids.join(', ')})` : '';
+        lines.push(`- ${g.name}: ${g.warning}${gIds}`);
+      }
+      lines.push('');
+
+      const tagLabelMap = {
+        seed: 'SEED',
+        hard_gate: 'HARD_GATE',
+        '1hop_critical': '1HOP_CRITICAL',
+        '1hop_rel': '1HOP_REL',
+      };
+
+      lines.push('[DRY CANON GARMENT & FACT SPEC]');
+      for (const hid of expanded.orderedIds) {
+        const cap = byId[hid];
+        if (!cap) continue;
+        const roleTag = tagLabelMap[expanded.provenance[hid]] || 'PACK';
+        lines.push(`### ${cap.id} · ${cap.title} [${roleTag}]`);
+        lines.push(`OWNER: ${cap.owner} | PERIOD: ${cap.period || '미기재'} | MODALITY: ${cap.modality || '미기재'}`);
+        if (cap.core) lines.push(`\n**CORE**\n${cap.core}`);
+        if (cap.boundary) lines.push(`\n**BOUNDARY**\n${cap.boundary}`);
+        if (cap.negative_constraints) lines.push(`\n**NEGATIVE_CONSTRAINTS (MUST NOT)**\n${cap.negative_constraints}`);
+        if (cap.exceptions) lines.push(`\n**EXCEPTIONS**\n${cap.exceptions}`);
+        if (cap.open_fields) lines.push(`\n**OPEN_FIELDS (CUT-LOCAL STAGING ALLOWED)**\n${cap.open_fields}`);
+        lines.push('\n---');
+      }
+
+      if (query) {
+        lines.push('');
+        lines.push('[USER SCENE / POSE OVERRIDE]');
+        lines.push(query);
+      }
+
+      lines.push('=== END HARAN VISUAL PACKET V1 ===');
+
+      const markdown = lines.join('\n');
+      return {
+        markdown,
+        orderedIds: expanded.orderedIds,
+        provenance: expanded.provenance,
+        triggeredGates: expanded.triggeredGates,
+        counts,
+        clusterId,
+        bodyMode,
+        bytes: typeof TextEncoder !== 'undefined'
+          ? new TextEncoder().encode(markdown).length
+          : markdown.length * 2,
+        approxTokens: Math.ceil(markdown.length * 0.65),
+      };
+    }
+
     return {
       count: capsules.length,
       clusterCount: preparedClusters.length,
@@ -1055,6 +1214,7 @@
       buildAutoSeeds,
       expandPackIds,
       buildContextPack,
+      buildVisualPacket,
     };
   }
 
